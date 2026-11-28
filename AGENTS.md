@@ -1,14 +1,14 @@
 # Nanuk — 작업 안내 (AGENTS.md)
 
 이 파일은 Codex 등 코딩 에이전트가 Nanuk 프로젝트의 배경, 결정 사항, 현재 할 일을 한 번에 파악하도록 정리한 문서다.
-최종 정리: 2026-11-27. 현재 상태는 3번, 다음 작업은 7번을 우선 참고한다.
+최종 정리: 2026-11-29. 현재 상태는 3번, 다음 작업은 7번을 우선 참고한다.
 전체 기획서: https://claude.ai/artifact/PkfFjfG2ugmw6gmYCN9d7M
 
 ---
 
 ## 1. 프로젝트 한 줄 정의
 
-**Nanuk**은 MySQL 접속 설정과 연결 진단을 돕는 개발 환경 CLI다. 공개 0.5.0은 확인 후 DB 생성, 스키마 SQL 미리보기, 여러 테이블·외래키 생성을 지원한다. 로컬에서는 다음 0.6.0의 Nest 기반 API를 개발 중이다. 장기 목표는 React 개발자가 DB 생성·서버 실행·프론트 주소 연결·CORS 설정을 쉽게 끝내도록 하는 것이며, 이 전체 흐름이 현재 구현된 것은 아니다.
+**Nanuk**은 MySQL 접속 설정과 연결 진단을 돕는 개발 환경 CLI다. 공개 0.6.0은 확인 후 DB 생성, 스키마 SQL 미리보기, 여러 테이블·외래키 생성과 `nanuk dev`의 Nest 기반 로컬 CRUD API를 지원한다. 장기 목표는 React 개발자가 DB 생성·서버 실행·프론트 주소 연결·CORS 설정을 쉽게 끝내도록 하는 것이며, 이 전체 흐름이 현재 구현된 것은 아니다.
 이름은 이누이트어로 "북극곰"이라는 뜻이다.
 
 ### 범위 결정 (확정)
@@ -39,25 +39,30 @@
 - 코드 확인 요청에는 실제 저장 파일을 읽는다. 수정할 함수와 위치를 명확히 짚는다.
 - 정규식은 의미를 설명한 뒤 완성 패턴을 제공한다(사용자 요청).
 - 새로운 제품 로직과 Nest Service 등록·연결은 사용자가 작성한다. 이미 구현한 로직의 이동·재사용은 에이전트가 설명 후 처리한다.
+- 검증용 React UI와 브라우저 테스트는 에이전트가 담당한다. Nanuk API를 확인하기 위해 사용자에게 수정 화면·editingId 같은 검증 UI 구현을 반복해서 요구하지 않는다.
 - 테스트·주석·README·개발 기록과 요청한 GitHub 백업은 에이전트가 담당한다. 공개 npm 기능과 로컬 개발 기능을 구분하고 문서가 한 버전씩 뒤처지지 않게 갱신한다.
 
 ---
 
 ## 3. 현재 상태
 
-- 공개 npm 버전은 사용자 배포 확인 기준 **0.5.0**. 로컬 package.json도 0.5.0이며 **0.6.0은 개발 중**이다. GitHub 백업과 npm 배포를 구분한다.
+- 공개 npm 최신 버전은 **0.6.0**이다. 사용자의 배포 후 2026-11-29 레지스트리에서 version·latest를 직접 확인했다. 공개 tgz는 앞서 검증한 로컬 tgz와 바이트까지 같고 README·제품 파일 27개도 작업 파일과 일치한다. 새 임시 폴더에 공개본을 독립 설치해 실행 검사 10개를 통과했으며 현재 소스 자동 테스트도 150개 모두 통과했다. 로컬 package.json·잠금 파일도 0.6.0이다. GitHub 백업과 npm 배포를 구분한다.
 - GitHub: https://github.com/jaeseong09/Nanuk (main). 실제 CLI 저장소는 `~/Desktop/연습/nanuk`이다. `~/Documents/ChatGPT/Nanuk`의 웹사이트 작업과 구분한다.
-- 공개 명령: `init`, `doctor`, `create-db`, `preview`, `create-table`, 도움말. 여러 테이블과 `ref users.id` 외래키를 지원하며 `ON DELETE RESTRICT`를 생성한다.
+- 공개 명령: `init`, `doctor`, `create-db`, `preview`, `create-table`, `dev`, 도움말. 여러 테이블과 `ref users.id` 외래키를 지원하며 `ON DELETE RESTRICT`를 생성한다.
 - ESM, ISC 라이선스(2026 jaeseong09), Node engines는 `^22.13.0 || >=24.0.0`.
 - 파일 구조: `cli.js` → `src/commands/*.js`, 파서·SQL 생성은 `src/schema/*.js`, 새 Nest 서버는 `src/server/*.ts`. 예전 루트 명령 파일은 이동했으므로 되살리지 않는다.
-- Nest 서버: SchemaService가 실행 폴더의 schema.nanuk을 읽고 보관한다. Controller → AppService → DatabaseService → MySQL 순서로 GET/POST `/:tableName`을 처리한다. 스키마에 없는 테이블은 404다.
-- POST는 본문 객체, 허용 컬럼, auto 직접 입력, 필수 값, 자료형, varchar 문자 수를 검사한다. 식별자는 escapeId(..., true), 값은 ?와 별도 배열을 사용한다. 정상 생성은 201이며 현재 mysql2 실행 결과를 그대로 반환한다.
+- Nest 서버: SchemaService가 실행 폴더의 schema.nanuk을 읽고 보관한다. Controller → AppService → DatabaseService → MySQL 순서로 GET/POST `/:tableName`과 PATCH/DELETE `/:tableName/:id`를 처리한다. 스키마에 없는 테이블은 404다.
+- POST는 본문 객체, 허용 컬럼, auto 직접 입력, 필수 값, 자료형, varchar 문자 수, signed INT 범위, TEXT UTF-8 바이트 수를 검사한다. 없는 외래키 부모 오류는 한국어 안내와 400으로 변환한다. 식별자는 escapeId(..., true), 값은 ?와 별도 배열을 사용한다. 정상 생성은 201이며 `{ id: result.insertId }` 형태로 반환한다. query에 ResultSetHeader를 지정했고, 새 응답은 실제 DatabaseService 메서드와 쿼리 대역을 거쳐 HTTP까지 확인했다.
 - 접속 설정 검증, SELECT 1 초기화 검사, 초기화 실패 후 종료 코드 1, enableShutdownHooks와 종료 시 풀 정리를 구현했다.
-- `npm test` 집계 74개 통과(기존 41 + 서버 그룹 1/세부 사례 32). 서버 테스트는 실제 Nest HTTP와 DB 대역을 사용하며 현재 소스를 임시 빌드한다. 실제 MySQL 별도 검사 32건 중 28건 통과, 아래 4건은 500 응답 문제로 남아 있다.
-- **다음 수정 대상:** INT 상·하한 초과 2건, TEXT 바이트 제한 1건, 없는 외래키 부모 1건. 모두 실제 INSERT는 거부됐지만 사용자 입력 오류 안내로 변환하지 못했다. 상세 근거는 DEVELOPMENT_LOG.md의 2026-11-27 테스트 기록에 있다.
-- 아직 없는 기능: PATCH/DELETE, `nanuk dev` CLI 연결, 마이그레이션, 프론트 SDK·CORS 자동 설정. 기존 CLI로 테이블을 생성한 뒤 개발 서버를 따로 실행하는 단계다.
-- 개발 서버 실행: 소스 폴더에서 `npx tsc` → `node dist/server/main.js`. MySQL과 현재 폴더의 접속 설정·스키마·실제 테이블이 필요하다. dist는 Git에서 제외하고 다시 빌드한다.
-- npm 배포용 빌드 스크립트·dist 포함·새 의존성의 Node 지원 범위 검증은 남아 있다. 현재 상태로 0.6.0 출시 준비가 끝났다고 안내하지 않는다.
+- `npm test` 집계 150개 통과(기존 41 + dev 3 + 서버 그룹 1/세부 사례 105). 서버 테스트는 현재 소스의 임시 빌드, 실제 Nest HTTP·Service·SQL 생성과 DB 쿼리 대역을 사용한다. 2026-11-28 실제 MySQL 별도 검사 86건(GET/POST 36 + PATCH 31 + DELETE 19)도 모두 통과했다.
+- **오류 보완 완료:** INT 상·하한 초과, TEXT 65536바이트, 없는 외래키 부모는 이제 400으로 안내하며 저장되지 않는다. 한글·이모지 바이트 경계와 그 밖의 오류 원형 유지도 확인했다. 상세 근거는 DEVELOPMENT_LOG.md의 2026-11-28 기록에 있다.
+- PATCH는 auto 컬럼을 찾아 기준으로 삼고, 1~2147483647의 ID와 비어 있지 않은 본문을 검사한다. 보낸 컬럼만 수정하며 NOT NULL의 생략은 허용하고 명시적 null은 거부한다. 성공은 200과 `{ id: rowId }`, 없는 행은 404다. 같은 값 재전송도 200이며 실제 DB에서 확인했다.
+- DELETE는 PATCH와 같은 테이블·auto 컬럼·ID 검사를 적용한다. WHERE의 값은 별도로 바인딩하고 대상 행만 삭제한다. 성공은 200과 `{ id: rowId }`, 없는 행은 404, 참조 중인 부모 삭제는 ConflictException으로 409를 반환한다.
+- 공개 dev 연결: cli.js의 dev 분기 → src/commands/dev.js → 함수 내부의 동적 import로 dist/server/main.js → default bootstrap 호출. 다른 명령에서는 서버 파일을 불러오지 않는다. 프로젝트 폴더와 별도 폴더의 시작·HTTP·SIGINT 종료를 확인했다.
+- CORS: main.ts에서 listen 전에 process.env.FRONTEND_ORIGIN을 읽고, 없거나 빈 문자열이면 http://localhost:5173을 사용한다. 사용자 .env에도 해당 항목이 있다. 빌드와 실제 서버에서 환경변수·임시 .env의 사용자 지정 주소, 누락·빈 값 기본값을 확인했다. GET/사전 요청 헤더와 종료까지 정상이다. 2026-11-29 사용자가 기존 React 게시판에서 Nanuk 목록 조회·작성·삭제와 자동 목록 갱신을 확인했다. 작성 후 입력칸 초기화도 확인했다. 같은 날 에이전트가 별도 검증 페이지·임시 DB를 사용한 실제 Chrome 검사 21개를 통과했다. PATCH 정상 저장·400/404 오류·다른 Origin의 사전 요청 차단을 확인했고 임시 DB와 서버는 정리했다. React 수정 화면을 구현한 것은 아니다.
+- 아직 없는 기능: 마이그레이션, 프론트 SDK·CORS 자동 설정. dev 도움말과 빌드 파일 누락 안내는 완료했고, build 스크립트 실행도 확인했다. files의 dist 포함과 prepack → build → tsc 실행을 pack dry-run으로 확인했다. 실제 tgz의 별도 프로젝트 설치·CLI·DB 연결·dev 시작/종료도 검증했다.
+- 개발 서버 실행: 소스 폴더에서 `npm run build` → `node cli.js dev`. main.ts는 bootstrap을 default export하고 자동 호출은 제거했다. MySQL과 현재 폴더의 접속 설정·스키마·실제 테이블이 필요하다. dist는 Git에서 제외하고 다시 빌드한다.
+- scripts.build는 tsc이며 실행 성공을 확인했다. dist 포함은 pack dry-run으로 확인했다. prepack 빌드 자동화도 확인했다. 실제 tgz 설치 검증은 완료했다. 2026-11-29 잠금 파일 의존성의 Node 요구 조건을 비교했고, macOS arm64에서 Node 22.13.0·24.0.0·24.22.1·25.9.0 각각 빌드·도움말·150개 테스트를 통과했다. engines는 ^22.13.0 || >=24.0.0으로 유지한다. README는 0.6.0 기준 설치·dev·CRUD·CORS 사용법으로 정리했다. 배포 후 공개 패키지의 README와 현재 문서가 같음을 확인했다. 사용자가 0.6.0으로 버전을 올리고 pack했다. 에이전트가 잠금 파일의 루트 버전 두 곳을 맞췄고, 동일 tgz의 독립 설치에서 CLI·CORS·종료 20개와 실제 MySQL CRUD 86개를 통과했다. 현재 소스 자동 테스트 150개도 통과했다. npm 0.6.0 공개와 공개본 설치 확인까지 완료했다.
 
 ---
 
@@ -97,7 +102,7 @@
 | 외래키 `ON DELETE` | 현재는 `RESTRICT`만 지원. 향후 `CASCADE` 지원 시 사용자 명시와 SQL 미리보기 경고 필요 |
 | 성공 메시지 | **실제 쿼리가 성공한 뒤에만** 출력. 에러를 삼키지 않는다 |
 | 메시지 언어 | 한국어 우선. 메시지 키 구조(`t("key")`, `ko.json`/`en.json`)는 향후 방향이며 현재는 코드에 한국어 문자열을 직접 작성한다 |
-| API 서버 | Nest + mysql2. JSON 본문은 Nest 기본 파서 사용, 값은 `?` 자리표시자. 향후 UPDATE·DELETE 0행이면 404 처리 |
+| API 서버 | Nest + mysql2. JSON 본문은 Nest 기본 파서 사용, 값은 `?` 자리표시자. UPDATE·DELETE 대상 0행은 404, 참조 중인 데이터의 DELETE 거부는 409로 처리 |
 | AI 친화 | `AGENTS.md`/`llms.txt` 자동 생성, `doctor --json` 출력 (1단계 후보) |
 | MySQL 설치 | 자동화하지 않음. 없으면 감지해서 한국어 설치 안내 |
 
@@ -133,14 +138,15 @@
 
 ## 7. 작업 현황과 다음 단계
 
-### 먼저 재개할 작업 — 2026-11-28 예정
+### 다음 작업 — 2026-11-29
 
-사용자가 오늘 개발을 중단하고 기록·GitHub 백업을 요청했다. **새 기능을 대신 완성하지 말고 다음 한 단계부터 힌트로 진행한다.**
+스키마 기반 CRUD와 로컬 dev 명령의 정상 실행을 확인했다. **새 기능은 사용자가 작성하도록 다음 한 단계부터 힌트로 진행한다.**
 
-1. `src/server/app.service.ts`의 `createRow()` → 입력 컬럼 반복문 → `schemaColumn.type === "int"` 분기에서, 기존 정수 검사 바로 다음에 signed INT 범위(-2147483648~2147483647)를 검사한다. 사용자가 작성하고 에이전트가 리뷰·테스트한다.
-2. 그다음 TEXT는 UTF-8 바이트 수 65535 한도를 검사한다. varchar 문자 수 검사와 구분한다.
-3. 없는 부모를 참조할 때의 MySQL 오류를 400 또는 409와 한국어 안내로 바꾸고 앞서 실패한 실제 DB 사례를 재검증한다.
-4. 생성 응답 형태 정리 → PATCH/DELETE → `nanuk dev` 연결 → React/CORS와 배포 준비 순으로 진행한다. 한꺼번에 구현하지 않는다.
+1. cli.js의 dev 도움말과 빌드 파일 누락 안내까지 완료했다. dev.js는 import.meta.url 기준으로 서버 파일 URL을 만들고 existsSync로 검사한다. 없으면 안내 후 종료 코드 1로 끝난다.
+2. dev 테스트 3개를 추가했다. 빌드 누락, 실행 폴더와 무관한 패키지 기준 함수 호출, 빌드 없이 도움말·잘못된 명령 처리를 검증했다. 사용자가 boolean 변수 이름을 serverEntryExists로 바꾸고 import에서 serverEntryUrl.href를 재사용했다.
+3. build·dist 배포 포함·prepack 자동 빌드와 실제 tgz 설치 검사를 완료했다. 소스 링크·TypeScript 없이 설치본의 도움말·미리보기·doctor·dev 시작·HTTP 200/404·SIGINT 종료를 확인했다. CORS의 FRONTEND_ORIGIN 환경변수·임시 .env·누락·빈 문자열도 확인했다. 기존 React의 목록·작성·삭제와 자동 목록 갱신은 사용자 확인을 마쳤다. 2026-11-29 에이전트가 실제 Chrome에서 별도 검증 페이지로 PATCH 관련 21개 검사를 통과했고, DB 저장 결과와 거부 요청의 데이터 미변경도 확인했다. React 수정 화면은 이번 검증 범위가 아니며 사용자에게 검증용 UI 작성을 추가로 요구하지 않는다. Node 지원 범위 검사는 완료했다. 잠금 파일의 Node 요구 조건 108개와 충돌이 없었고 Node 22.13.0·24.0.0·24.22.1·25.9.0에서 각각 빌드와 150개 테스트가 통과했다. README를 0.6.0 배포 내용에 맞춰 정리했다. 설치→설정→스키마→생성→dev→CRUD 호출과 CORS·제한을 안내하고, 스키마 예시 두 개·SQL 출력·내부 링크·코드 블록 문법을 확인했다. package.json·잠금 파일·tgz는 0.6.0으로 맞췄다. 최종 tgz 독립 설치 검증을 완료했고(명령·CORS·종료 20개, 실제 CRUD 86개), 사용자 배포 후 npm latest=0.6.0·동일 tgz·README를 확인했다. 공개본을 다시 독립 설치한 실행 검사 10개도 통과했다. 저장 파일에 남은 React 삭제 후 재조회 오류 문구와 생성·수정 검사 중복은 별도 정리 후보이며 출시 전 필수 기능 구현과 구분한다.
+4. 최신 자동 테스트는 150개 통과다. 실제 CRUD DB 검사 86건 외에 이번에는 CLI를 두 작업 폴더에서 시작해 DB 연결·HTTP 200/404·SIGINT 종료·포트 해제를 확인했다. CLI 실행 검사는 데이터 변경 없이 수행했다.
+5. 공개 0.6.0 검증까지 완료했다. 이번 GitHub 백업 범위는 0.6.0 소스·자동 테스트·README·package.json/잠금 파일·개발 기록이다. .env·node_modules·dist·tgz는 Git에서 제외한다. 다음 기능은 아직 정하지 않았으므로 사용자와 범위를 정한 뒤 한 단계씩 진행한다. 이후 제품 소스·README를 바꾸면 이미 배포된 0.6.0과 구분하고 다음 패키지를 다시 만들어 확인한다.
 
 아래 A~G와 문서 끝의 0.4.0 메모는 과거 진행 기록이다. 최신 상태는 3번과 이 재개 순서를 우선한다.
 

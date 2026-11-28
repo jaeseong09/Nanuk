@@ -1,6 +1,10 @@
-import { Injectable } from "@nestjs/common";
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+} from "@nestjs/common";
 import { createPool, escapeId } from "mysql2/promise";
-import type { Pool } from "mysql2/promise";
+import type { Pool, ResultSetHeader } from "mysql2/promise";
 
 @Injectable()
 export class DatabaseService {
@@ -89,8 +93,94 @@ export class DatabaseService {
 
     const sql = `INSERT INTO ${escapedTableName} (${escapedColumnNames.join(", ")}) VALUES (${placeholders})`;
 
-    const [result] = await this.pool.query(sql, values);
+    try {
+      const [result] = await this.pool.query<ResultSetHeader>(sql, values);
 
-    return result;
+      const newResult = { id: result.insertId };
+      return newResult;
+    } catch (err) {
+      if (
+        err instanceof Error &&
+        "code" in err &&
+        err.code === "ER_NO_REFERENCED_ROW_2"
+      ) {
+        throw new BadRequestException(
+          "참조할 데이터가 없습니다. 연결하려는 값이 실제로 존재하는지 확인해 주세요.",
+        );
+      }
+      throw err;
+    }
+  }
+
+  async updateRow(
+    tableName: string,
+    primaryKeyName: string,
+    rowId: number,
+    data: Record<string, unknown>,
+  ) {
+    const columnNames = Object.keys(data);
+
+    // 스키마 SQL 생성 때처럼 테이블·컬럼 이름을 각각 하나의 식별자로 감싼다.
+    const escapedTableName = escapeId(tableName, true);
+    const escapedPrimaryKeyName = escapeId(primaryKeyName, true);
+    const escapedColumnNames = columnNames.map((columnName) => {
+      return escapeId(columnName, true);
+    });
+
+    const values = columnNames.map((columnName) => {
+      return data[columnName];
+    });
+
+    const setClause = escapedColumnNames
+      .map((escapedColumnName) => {
+        return escapedColumnName + "= ?";
+      })
+      .join(",");
+
+    const sql = `UPDATE ${escapedTableName} SET ${setClause} WHERE ${escapedPrimaryKeyName} = ?`;
+
+    values.push(rowId);
+
+    // 생성 요청과 같은 방식으로 실행한다. 수정 결과의 affectedRows는 AppService에서 확인한다.
+    try {
+      const [result] = await this.pool.query<ResultSetHeader>(sql, values);
+      return result;
+    } catch (err) {
+      if (
+        err instanceof Error &&
+        "code" in err &&
+        err.code === "ER_NO_REFERENCED_ROW_2"
+      ) {
+        throw new BadRequestException(
+          "참조할 데이터가 없습니다. 연결하려는 값이 실제로 존재하는지 확인해 주세요.",
+        );
+      }
+      throw err;
+    }
+  }
+
+  async deleteRow(tableName: string, primaryKeyName: string, rowId: number) {
+    // 수정 요청과 동일하게 테이블·기준 컬럼 이름을 하나의 식별자로 감싼다.
+    const escapedTableName = escapeId(tableName, true);
+    const escapedPrimaryKeyName = escapeId(primaryKeyName, true);
+
+    const sql = `DELETE FROM ${escapedTableName} WHERE ${escapedPrimaryKeyName} = ?`;
+
+    // 자리표시자는 하나이므로 행 번호 하나를 값 배열로 전달한다.
+    try {
+      const [result] = await this.pool.query<ResultSetHeader>(sql, [rowId]);
+      return result;
+    } catch (err) {
+      if (
+        err instanceof Error &&
+        "code" in err &&
+        err.code === "ER_ROW_IS_REFERENCED_2"
+      ) {
+        throw new ConflictException(
+          `다른 데이터에서 참조하고 있어 삭제할 수 없습니다.`,
+        );
+      }
+      throw err;
+    }
   }
 }

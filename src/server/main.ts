@@ -3,11 +3,15 @@ import { NestFactory } from "@nestjs/core";
 import { AppModule } from "./app.module.js";
 import dotenv from "dotenv";
 
-async function bootstrap() {
+export default async function bootstrap() {
   dotenv.config({ quiet: true });
   const app = await NestFactory.create(AppModule);
 
   app.enableShutdownHooks();
+
+  app.enableCors({
+    origin: process.env.FRONTEND_ORIGIN || "http://localhost:5173",
+  });
 
   try {
     await app.listen(3000, "127.0.0.1");
@@ -16,5 +20,3 @@ async function bootstrap() {
     process.exitCode = 1;
   }
 }
-
-bootstrap();

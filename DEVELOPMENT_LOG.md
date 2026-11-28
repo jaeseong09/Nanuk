@@ -1,16 +1,16 @@
 # Nanuk 개발 기록
 
-## 현재 상태 — 2026-11-27 (한국 시간)
+## 현재 상태 — 2026-11-29 (한국 시간)
 
-- 공개 버전은 사용자 보고 기준 0.5.0이며, 로컬 버전도 0.5.0이다. 다음 0.6.0의 Nest 기반 nanuk dev/API는 개발 중이며 아직 CLI 명령으로 연결하지 않았다.
+- **npm 공개 최신 버전은 0.6.0이다.** 사용자의 배포 후 2026-11-29 레지스트리의 version·latest와 공개 tgz를 확인했다. 공개 tgz는 앞서 최종 검증한 로컬 tgz와 바이트까지 같고, 포함된 README·제품 파일도 현재 파일과 일치한다. 공개본을 새 임시 폴더에 설치해 CLI·doctor·dev·CORS·종료 검사 10개를 통과했다. 로컬 package.json·잠금 파일도 0.6.0이며 현재 소스 자동 테스트 150개를 다시 통과했다.
 - 기존 CLI 명령은 src/commands, 스키마 파서·SQL 생성기는 src/schema, 새 Nest 서버는 src/server에 있다. tsc는 src의 구조를 유지하여 dist로 변환하며 기존 JS 파서도 함께 포함한다.
 - SchemaService가 실행 폴더의 schema.nanuk을 읽고 기존 parseSchema로 검사한 결과를 보관한다. AppService가 허용된 테이블인지 확인하고, DatabaseService가 escapeId로 이름을 감싸서 실제 DB를 조회·저장한다.
-- GET /:tableName 및 POST /:tableName 구현. 사용자 실제 조회·생성 확인 후, 에이전트가 11월 27일 임시 DB에서 추가 검증했다. PATCH·DELETE와 nanuk dev 명령 연결은 미구현이다.
+- GET/POST /:tableName 및 PATCH/DELETE /:tableName/:id 구현. 에이전트가 11월 28일 임시 DB에서 CRUD와 오류 처리를 검증했다. 로컬 CLI의 dev 분기에서 서버를 시작하도록 연결했다.
 - 정상 종료 및 DB 연결 실패 후 풀 정리는 사용자 실행 로그로 확인했다. 접속 설정 누락·공백과 포트 범위 검사도 추가했다.
-- 자동 테스트는 npm test 집계 74개 통과(기존 41개 + 서버 그룹 1개/세부 사례 32개). 실제 MySQL 검사는 32건 중 28건 통과, 4건은 일반 500 응답 문제를 확인했다. 두 검증 결과를 합쳐 모두 통과했다고 표현하지 않는다.
-- 다음 수정 대상: INT 상·하한 초과 검사, TEXT 바이트 제한, 없는 외래키 대상에 대한 오류 안내. 실제 거부된 요청은 모두 저장되지 않았다. 자세한 결과는 문서 마지막 기록 참고.
-- 이번 테스트는 고유한 임시 DB를 생성해 실행하고 삭제까지 확인했다. 기존 DB 데이터는 변경하지 않았고, 이미 실행 중이던 Docker MySQL은 계속 실행 상태로 유지했다.
-- 사용자가 개발을 내일로 미루고 현재 변경의 GitHub 백업을 요청했다. 기록·README·AGENTS를 최신 상태로 맞췄으며, 백업 결과는 Git 커밋과 원격 main 이력으로 확인한다. 이번 작업에는 npm 배포나 버전 변경이 포함되지 않는다.
+- 자동 테스트는 npm test 집계 150개 통과(기존 41개 + dev 3개 + 서버 그룹 1개/세부 사례 105개). 별도로 실행한 실제 MySQL 검사 86건(GET/POST 36 + PATCH 31 + DELETE 19)도 모두 통과했다. 실제 DB 검사는 npm test에 포함되지 않는다.
+- INT 상·하한 초과, TEXT 바이트 제한, 없는 외래키 대상에 대한 오류 안내를 보완했다. 이전의 일반 500 응답 4건은 이제 400으로 안내하며 저장되지 않는다. 생성 성공 응답도 `{ id: result.insertId }`로 정리했다. PATCH와 DELETE는 성공 시 `{ id: rowId }`를 반환하며 없는 행은 404로 안내한다. 참조 중인 부모의 DELETE는 409로 막는다. 로컬 실행은 npm run build 후 node cli.js dev이며, 빌드 파일 누락 안내까지 구현했다. pack 전 빌드 자동화와 실제 tgz 설치 검증도 확인했다. CORS는 FRONTEND_ORIGIN을 읽고 누락·빈 문자열이면 http://localhost:5173을 사용한다. 빌드와 네 설정의 GET/사전 요청 헤더를 확인했다. 사용자가 기존 React 게시판에서 Nanuk 목록 조회·작성·삭제와 새로고침 없는 목록 갱신을 확인했다. 작성 후 입력칸 초기화도 확인했다. 11월 29일 에이전트가 별도 검증 페이지와 임시 DB로 실제 Chrome에서 PATCH 관련 21개 검사를 통과했고 임시 DB·서버를 정리했다. React 수정 화면 구현은 이번 범위가 아니다. 이어서 잠금 파일의 Node 요구 조건을 검사했고 Node 22.13.0·24.0.0·24.22.1·25.9.0 각각에서 빌드·도움말·자동 테스트 150개를 통과했다. 지원 범위는 유지한다. README도 0.6.0 기준의 설치·dev·CRUD·CORS 사용법으로 정리했다. 사용자가 만든 0.6.0 tgz를 독립 설치하여 CLI·CORS·종료 20개와 실제 MySQL CRUD 86개를 통과했고, 자동 테스트 150개도 다시 확인했다. npm 배포 후 공개본 확인도 완료했다.
+- CRUD 테스트와 11월 29일 브라우저 PATCH 검사는 고유한 임시 DB에서 실행하고 삭제까지 확인했다. 별도 dev 시작/종료 검사는 연결 확인과 읽기 전용 HTTP 요청으로 수행했다. 기존 DB 데이터는 변경하지 않았으며 사용자가 실행해 둔 Nanuk·React 서버와 Docker MySQL은 유지했다.
+- 0.6.0 GitHub 백업 범위는 제품 소스·자동 테스트·README·버전 및 잠금 파일·개발 기록이다. .env·node_modules·dist·tgz는 제외한다. npm 배포와 공개본 검증은 완료했고 다음 기능의 범위는 아직 정하지 않았다.
 
 ## 초기 구현 상태 — 2026-11-17 (한국 시간)
 
@@ -1073,3 +1073,370 @@ npm publish ./nanuk-cli-0.1.1.tgz --access public
 - `npm test`: 74개 통과, 실패 0. `tsc --noEmit`과 `git diff --check`도 통과했다.
 - `.env`, `node_modules/`, `*.tgz`, `dist/`의 Git 제외를 확인했다.
 - 이번 백업 단계에서는 실제 MySQL 검사를 반복하지 않았다. 앞선 실제 DB 검사의 미해결 4건은 그대로 남아 있다.
+
+
+## 2026-11-28 — POST 경계값 검사와 외래키 오류 안내 보완
+
+### 사용자 구현과 학습
+
+- AppService의 정수 타입 검사 다음에 signed INT 범위(-2147483648~2147483647) 검사를 추가했다. 범위를 벗어나면 DB 호출 전에 BadRequestException을 던진다.
+- 문자열 타입 검사 후 TEXT에 Buffer.byteLength(value, "utf8")를 적용했다. 65535바이트는 허용하고 초과하면 400으로 안내한다. varchar의 문자 수 검사와 구분한다.
+- DatabaseService.createRow의 query와 반환을 try/catch로 감쌌다. `err instanceof Error`, `"code" in err`, `ER_NO_REFERENCED_ROW_2`를 순서대로 확인한 뒤 외래키 대상 없음만 BadRequestException으로 바꾼다.
+- 외래키 오류 문구: `참조할 데이터가 없습니다. 연결하려는 값이 실제로 존재하는지 확인해 주세요.` 다른 오류는 `throw err`로 원래 객체를 그대로 전달한다.
+- 사용자가 제품 로직을 작성했다. 에이전트는 저장 파일 리뷰, 테스트 및 문서 갱신을 담당했다.
+
+### 에이전트 검증
+
+- test/server-api.test.js에 15개 사례를 추가했다. INT 양끝과 범위 초과, ASCII·한글·이모지 TEXT의 65535/65536바이트 경계, 빈 TEXT, 외래키 오류의 400 변환 및 다른 오류 원형 유지를 검사한다.
+- npm test: 총 89개 통과, 실패 0. 기존 41개와 서버 그룹 1개/세부 사례 47개를 합한 Node 러너 집계다. 현재 소스를 임시 빌드하며 DB 대역을 사용한다. TypeScript `--noEmit` 검사도 통과했다.
+- 별도 실제 MySQL 검사: 36건 모두 통과. 기존 32건을 재실행하고 한글·이모지 TEXT 경계 4건을 추가했다. 이전에 실패한 INT 초과 2건, TEXT 초과 1건, 없는 외래키 부모 1건 모두 400으로 응답하며 실제 행 수가 변하지 않았다.
+- 정상 외래키 저장·GET 조회, SQL처럼 보이는 문자열 보존, 선택 값 생략/null, INT 최솟값·최댓값, TEXT 65535바이트, 미등록 테이블/컬럼 차단도 다시 확인했다.
+- 무작위 접미사가 붙은 전용 임시 DB를 생성해 검사하고 삭제 여부까지 확인했다. 기존 사용자 DB는 수정하지 않았다.
+- 로컬 검증 근거: `/private/tmp/nanuk-api-regression-20261128.log`, `/private/tmp/nanuk-api-live-check-20261128.mjs`, `/private/tmp/nanuk-api-live-report-20261128.json`. 임시 경로의 자료는 나중에 삭제될 수 있다.
+
+### 막힌 지점
+
+| 단계 | 에러·상황 | 걸린 시간 | 해결 방법 |
+| --- | --- | --- | --- |
+| INT 범위 검사 | value가 undefined일 수 있고, `{}` 타입과 숫자를 비교할 수 없다는 TypeScript 오류 | 미측정 | typeof·정수 검사로 숫자가 확인된 int 분기 안에 범위 검사를 배치 |
+| TEXT 검사 | 값 자체를 text와 비교하거나 조건문의 중괄호·초과 방향이 잘못됨 | 미측정 | schemaColumn.type으로 자료형을 구분하고 UTF-8 바이트 수가 65535보다 클 때만 거부 |
+| DB 오류 전달 | catch에서 new Error()를 던져 원래 MySQL 오류 코드가 사라짐 | 미측정 | throw err로 원래 오류를 전달하고 필요한 외래키 오류만 변환 |
+| 오류 조건 이해 | instanceof, in, 오류 코드 비교를 함께 쓰는 이유가 헷갈림 | 미측정 | 오류 객체인지 → code 속성이 있는지 → 원하는 코드인지 순서대로 좁히며, &&는 앞 조건이 거짓이면 멈춘다고 설명 |
+
+다음은 생성 성공 응답 형태를 정리한다. PATCH/DELETE와 nanuk dev 연결은 이후 단계다. 0.6.0은 계속 개발 중이며 이번 작업에서 버전 변경·npm 배포·GitHub push는 하지 않았다.
+
+
+### 2026-11-28 — 생성 성공 응답을 id 객체로 정리
+
+- 사용자 구현: DatabaseService.createRow의 query 결과를 ResultSetHeader로 지정하고 `{ id: result.insertId }`를 newResult에 담아 반환했다. 타입 전용 import에도 ResultSetHeader를 추가했다.
+- 기존 HTTP 테스트의 저장 대역이 실제 DatabaseService.createRow를 거치도록 바꿨다. DB 쿼리는 대역이며 응답이 정확히 `{ id: 42 }`인지 검사하여 mysql2의 affectedRows·warningStatus 등이 노출되지 않는지 확인한다.
+- 검증: TypeScript `--noEmit` 통과, npm test 89개 통과·실패 0. 로그는 `/private/tmp/nanuk-api-id-response-20261128.log`다. 위 실제 MySQL 36건은 응답 형태 변경 전의 결과이며, 이번 응답 형식 검증은 DB 쿼리 대역을 사용했다.
+- README의 미배포 API 절과 AGENTS에 새 응답을 반영했다. 다음은 PATCH 단계다. 버전 변경·배포·push는 하지 않았다.
+
+
+## 2026-11-28 — 스키마 기반 PATCH 구현과 검증 완료
+
+### 구현 및 역할
+
+- 사용자가 Controller의 PATCH `:tableName/:id`, AppService의 수정 흐름, DatabaseService의 UPDATE SQL 조립을 작성했다.
+- AppService는 등록된 테이블과 auto 컬럼을 찾고, 숫자로 변환한 ID가 1~2147483647 범위의 정수인지 검사한다. 본문은 비어 있지 않은 JSON 객체여야 한다.
+- PATCH는 입력한 컬럼만 검사·수정한다. 필수 컬럼을 생략하면 유지하고, NOT NULL 컬럼에 명시적 null을 보내면 400으로 거부한다. nullable 컬럼의 null은 허용한다. auto 값 변경은 차단한다.
+- 기존 컬럼·자료형·범위·문자열 크기 검사, 식별자 처리, SQL 실행 및 외래키 오류 처리는 에이전트가 설명 후 재사용했다. 새로운 수정 흐름은 사용자가 직접 작성했다.
+- SQL은 escapedColumnNames를 `컬럼 = ?` 목록으로 만들고 join하여 SET에 넣는다. 테이블명과 기준 컬럼명도 escapeId(..., true)를 사용한다. values의 마지막에 rowId를 넣어 WHERE의 마지막 자리표시자와 대응시킨다.
+- 모든 입력 검사가 끝난 뒤 AppService가 DB 수정 메서드를 한 번 호출한다. affectedRows가 0이면 NotFoundException, 성공하면 `{ id: rowId }`를 반환한다.
+- mysql2의 현재 기본 설정에는 FOUND_ROWS가 포함되어 있으며, 값이 바뀌지 않아도 조건에 맞는 행이 있으면 성공한다. 실제 MySQL에서 같은 값 재전송이 200인 것을 확인했다.
+
+### 자동 검증
+
+- test/server-api.test.js에 PATCH 41개 사례를 추가했다. 실제 Nest Controller/AppService/DatabaseService/스키마 파서와 HTTP를 사용하고 DB 쿼리만 대역으로 바꾼다.
+- 요청 검증: 없는 테이블, auto 없는 테이블, 잘못된 ID, 빈/비객체/잘못된 JSON 본문, 미등록 컬럼, auto 수정, NOT NULL의 null, int·varchar·TEXT 자료형과 경계.
+- 성공 검증: 필수 컬럼 일부 생략, nullable null, 빈 문자열, 외래키 값, INT 양끝, 한글·이모지 크기 경계, 다른 auto 컬럼 이름, 이름에 점·백틱 포함, 여러 SET 값과 WHERE 값 순서.
+- 결과·오류 검증: 200과 id 응답, 수정 호출 한 번, 없는 행 404, 같은 값 200, 없는 외래키 부모 400, 미분류 DB 오류 500과 내부 메시지 미노출.
+- npm test 총 130개 통과, 실패 0. 기존 41개 + 서버 그룹 1개/세부 사례 88개인 Node 러너 집계다. TypeScript `--noEmit` 검사도 통과했다.
+
+### 실제 MySQL 검증
+
+- 전용 임시 DB에서 최신 GET/POST 36건과 PATCH 31건, 총 67건 모두 통과했다. POST의 새 id 응답도 이번 실제 DB 실행에 반영했다.
+- 정상 PATCH 12건은 응답뿐 아니라 임시 DB의 전체 행을 비교했다. 지정된 행에서 요청한 컬럼만 바뀌었고, 생략한 값과 다른 행은 유지됐다.
+- 거부된 PATCH 19건은 요청 전후 모든 행이 같은지 비교했다. 없는 행은 404, 잘못된 입력·없는 외래키 부모는 400이며 실제 데이터가 바뀌지 않았다.
+- 동일 값 재전송, 다른 이름의 auto 기준 컬럼, 특수한 식별자, SQL처럼 보이는 값의 보존, 한글·이모지 TEXT 65535바이트를 실제 DB에서 확인했다.
+- 이번 실행에서 만든 임시 DB만 삭제하고 삭제 완료까지 확인했다. 기존 사용자 DB는 수정하지 않았다.
+- 근거 파일: `/private/tmp/nanuk-patch-tests-20261128.log`, `/private/tmp/nanuk-patch-live-check-20261128.mjs`, `/private/tmp/nanuk-patch-live-20261128.log`, `/private/tmp/nanuk-patch-live-report-20261128.json`. 임시 파일은 영구 보관을 보장하지 않는다.
+
+### 학습 중 막힌 부분
+
+| 단계 | 에러·상황 | 걸린 시간 | 해결 방법 |
+| --- | --- | --- | --- |
+| Controller와 Service 연결 | 저장된 파일에서 return과 Service 메서드가 빠져 타입 오류 발생 | 미측정 | 두 파일을 저장하고 클래스 안에 updateRow를 선언한 뒤 Controller에서 결과 반환 |
+| ID 검사 | 범위만 검사해서 소수와 NaN을 거르지 못함 | 미측정 | Number.isInteger의 부정을 OR 조건에 추가 |
+| auto 컬럼 찾기 | find 콜백의 중괄호 안에서 비교만 하고 반환하지 않음 | 미측정 | 비교 결과를 return하여 auto 컬럼을 선택 |
+| SET 문장 만들기 | map·join을 어디에 붙여야 하는지 혼란 | 미측정 | updateRow의 values 아래를 정확히 짚고, 각 이름에 자리표시자를 붙인 뒤 배열을 문자열로 합치는 순서로 진행 |
+| UPDATE 값 순서 | SET 값과 WHERE 값의 대응 관계 이해 | 미측정 | 수정 값 배열 마지막에 rowId를 추가해 SQL의 마지막 자리표시자와 연결 |
+| 부분 수정 의미 | 필수 컬럼 생략과 null 지정의 차이 | 미측정 | 보낸 컬럼만 검사하고, 생략은 유지·NOT NULL에 null 지정은 거부하도록 구분 |
+
+README와 AGENTS의 개발 소스 설명을 PATCH 완료 상태로 갱신했다. 다음은 DELETE를 단계별로 구현한다. 공개 0.5.0과 개발 중인 0.6.0을 구분하며 버전 변경·배포·push는 하지 않았다.
+
+
+## 2026-11-28 — DELETE 연결과 CRUD 검증 완료
+
+### 구현 및 역할
+
+- 사용자가 Controller에 DELETE `:tableName/:id` 경로를 연결하고 AppService·DatabaseService의 deleteRow 메서드를 작성했다.
+- 테이블 등록 여부, auto 기준 컬럼, 1~2147483647 범위의 정수 ID 검사는 PATCH의 기존 로직을 에이전트가 설명 후 재사용했다. 테이블·기본키 이름의 escapeId(..., true) 처리도 재사용했다.
+- 사용자가 `DELETE FROM ... WHERE ... = ?` SQL을 작성했다. 쿼리는 `[rowId]`로 값을 따로 전달하며 ResultSetHeader를 반환한다. 기존 SQL 실행 방식은 에이전트가 재사용했다.
+- 사용자가 ER_ROW_IS_REFERENCED_2를 검사해 ConflictException(409)과 `다른 데이터에서 참조하고 있어 삭제할 수 없습니다.`를 반환하도록 구현했다. 그 밖의 오류는 그대로 다시 던진다.
+- AppService에서 await로 삭제 결과를 받은 뒤, affectedRows가 0이면 404를 반환하고 성공 시 `{ id: rowId }`를 반환한다. 이 결과 처리는 PATCH와 같은 방식이라 에이전트가 재사용했다.
+
+### 자동 검증
+
+- DELETE 17개 사례를 추가했다. 미등록 테이블, auto 없는 테이블, 잘못된 ID, SQL처럼 보이는 경로, 정상 삭제, 다른 기본키 이름, 점 포함 테이블, 값 바인딩, 없는 행 404, 외래키 충돌 409, 미분류 DB 오류의 내부 메시지 미노출을 검사한다.
+- 결과 처리 재사용 전에는 성공 응답 누락 4건과 없는 행의 404 누락 1건을 테스트가 잡았다. 수정 후 전체 테스트가 통과하여 응답 차이를 실제로 검출하는지 확인했다.
+- npm test 총 147개 통과·실패 0. 기존 41개 + 서버 그룹 1개/세부 사례 105개인 Node 러너 집계다. TypeScript `--noEmit` 검사도 통과했다.
+- 쿼리 대역을 사용하지만 실제 Controller·AppService·DatabaseService·스키마 파서·HTTP를 통과한다. 실제 MySQL 결과와 구분한다.
+
+### 실제 MySQL 검증
+
+- 전용 임시 DB에서 GET/POST 36건, PATCH 31건, DELETE 19건, 총 86건 모두 통과했다.
+- 정상 DELETE 6건은 요청 전후 모든 테이블의 행을 비교하여 지정한 대상 한 행만 삭제됐는지 확인했다. 다른 이름의 auto 기준 컬럼, 점 포함 테이블, 백틱 포함 기본키도 실제로 확인했다.
+- 거부된 DELETE 13건은 전체 데이터가 그대로인지 확인했다. 참조 중인 부모는 409, 없는 행·재삭제는 404, 잘못된 ID는 400, 미등록 테이블은 404, auto 없는 테이블은 400이었다.
+- 부모를 참조하는 자식이 둘인 상태에서 부모 삭제가 막혔고, 자식 하나만 삭제한 뒤에도 부모 삭제가 막혔다. 마지막 자식을 삭제한 다음 부모 삭제는 성공했다. 관련 데이터를 자동으로 연쇄 삭제하지 않았다.
+- 테스트에 사용한 임시 DB만 정리하고 삭제 완료까지 확인했다. 기존 사용자 DB에는 변경을 가하지 않았다.
+- 근거 파일: `/private/tmp/nanuk-delete-before-response-20261128.log`, `/private/tmp/nanuk-crud-tests-20261128.log`, `/private/tmp/nanuk-crud-live-check-20261128.mjs`, `/private/tmp/nanuk-crud-live-20261128.log`, `/private/tmp/nanuk-crud-live-report-20261128.json`.
+
+### 학습 중 막힌 부분
+
+| 단계 | 에러·상황 | 걸린 시간 | 해결 방법 |
+| --- | --- | --- | --- |
+| DELETE Controller 연결 | AppService에 메서드를 만들기 전에 호출하여 타입 오류 발생 | 미측정 | AppService 클래스 안에 async deleteRow를 만들고 매개변수 타입을 맞춤 |
+| 매개변수 이름 | 이름 문자열을 table로 선언하여 스키마 객체 변수와 구분이 어려움 | 미측정 | 기존 메서드와 같이 tableName으로 통일 |
+| 삭제 외래키 오류 | 생성·수정의 없는 참조 대상 오류와 삭제를 막는 참조 오류의 차이 | 미측정 | 삭제는 ER_ROW_IS_REFERENCED_2를 구분해 409와 관계 안내를 반환 |
+| 자동 import | 사용하지 않는 rxjs의 throwError가 import됨 | 미측정 | 사용하지 않는 import를 제거하고 원래 오류는 throw err로 전달 |
+
+README와 AGENTS의 개발 소스 설명을 CRUD 완료 상태로 갱신했다. 다음은 nanuk dev CLI 연결이다. 공개 0.5.0과 개발 중인 0.6.0을 구분하며 이번 작업에서 버전 변경·배포·push는 하지 않았다.
+
+
+## 2026-11-28 — 로컬 dev 명령으로 서버 시작 연결
+
+- 사용자가 src/commands/dev.js에 async startDevServer를 default export하고 cli.js의 dev 분기에서 await로 호출하도록 연결했다.
+- main.ts의 bootstrap을 default export로 바꾸고 파일 하단의 자동 호출을 제거했다. 에이전트가 tsc로 최신 dist를 빌드했다.
+- 사용자가 startDevServer 함수 안에서 `await import("../../dist/server/main.js")` 결과를 serverModule에 담고, 시작 로그 뒤에서 `await serverModule.default()`를 호출했다. dev 명령을 처리할 때만 서버 모듈을 불러온다.
+- import()는 export들을 담은 객체를 반환하며 default 속성이 bootstrap 함수라는 점을 설명했다. 서버 코드 자체는 기존 구현을 사용한다.
+- 에이전트가 프로젝트 폴더의 실제 .env·스키마로 CLI를 시작해 DB 연결 성공과 GET /의 200 응답, 미등록 테이블 404를 확인했다.
+- 별도 임시 작업 폴더에서도 절대 경로로 CLI를 실행했다. 임시 스키마와 프로세스 환경변수를 사용해 그 작업 폴더 기준으로 동작하는지 확인했다. 이 두 번째 검사는 .env 파일을 복제하지 않았다.
+- 두 실행 모두 SIGINT(Ctrl+C가 보내는 종료 신호)로 종료했다. DB 연결 풀 종료 로그, 자식 프로세스 종료, 3000번 포트 해제를 확인했고 이번에 시작한 프로세스만 종료했다. 임시 작업 폴더도 삭제했다.
+- 이번 실행 검사는 DB 연결 확인 쿼리와 읽기 전용 HTTP 요청만 사용했다. DB·테이블·행을 생성하거나 수정·삭제하지 않았다.
+- node cli.js --help 정상 출력, JavaScript 문법 검사, 빌드 및 npm test 147개 통과를 확인했다. 실제 dev 실행 검사는 별도 일회성 검증이며 npm test 개수에 포함하지 않는다.
+- 검증 근거: `/private/tmp/nanuk-dev-smoke-20261128.mjs`, `/private/tmp/nanuk-dev-smoke-report-20261128.json`, `/private/tmp/nanuk-dev-regression-20261128.log`. 기록에는 비밀번호와 .env 내용을 출력하지 않았다.
+- README와 작업 안내의 개발 서버 실행법을 `npx tsc` 후 `node cli.js dev`로 갱신했다. main.js는 시작 함수를 내보내며, 기존의 직접 실행 방식으로는 자동 시작하지 않는다.
+- 다음은 도움말의 dev 사용법, 빌드 파일이 없을 때의 안내, build 스크립트·dist 패키징이다. React/CORS와 Node 지원 범위 검증도 배포 전에 남아 있다. 이번 단계에서 버전 변경·배포·push는 하지 않았다.
+
+
+### 2026-11-28 — dev 도움말 표시 확인
+
+- 사용자가 cli.js 도움말에 `nanuk dev    현재 폴더의 설정으로 개발 API 서버 실행`을 추가했다.
+- 에이전트가 저장 파일과 `node cli.js --help` 출력을 확인했다. 도움말에 표시되며 종료 코드 0이고 서버는 시작하지 않는다.
+- README와 작업 안내에서 도움말 추가를 완료로 반영했다. 다음은 빌드 파일이 없을 때의 안내다.
+
+
+### 2026-11-28 — dev 빌드 파일 누락 안내 확인
+
+- 사용자가 dev.js에서 new URL과 import.meta.url로 패키지 기준 서버 파일 주소를 만들고 existsSync로 검사했다. 파일이 없으면 console.error로 빌드를 안내하고 process.exitCode = 1 및 return으로 import 전에 종료한다.
+- 에이전트가 test/dev.test.js에 세 검사를 추가했다. 실제 패키지 소스를 임시 폴더로 복사하고, 작업 폴더에는 실행되면 실패하는 가짜 dist를 넣어 패키지 폴더와 구별했다.
+- 빌드 파일 누락 시 안내·종료 코드 1, 패키지 안에 가짜 서버 모듈이 있을 때 default 함수 호출·종료 코드 0, 빌드가 없어도 도움말 0·잘못된 명령 1을 확인했다. 한글·공백 경로와 다른 실행 폴더를 사용했다.
+- 새 검사에서는 실제 Nest 서버와 MySQL을 시작하지 않았다. 기존 서버 회귀 검사까지 포함한 npm test 결과는 150개 통과, 실패 0이다. 실행 로그: /private/tmp/nanuk-dev-build-check-20261128.log.
+- README와 AGENTS의 현재 상태를 갱신했다. 다음은 build 스크립트와 배포용 dist 포함 설정이며, 공개 0.5.0과 개발 중인 0.6.0 구분은 유지한다.
+
+| 단계 | 에러·상황 | 걸린 시간 | 해결 방법 |
+| --- | --- | --- | --- |
+| dev 빌드 파일 검사 | 빌드하지 않은 소스에서 실행하면 서버 파일을 불러올 수 없음 | 미측정 | 사용자 구현: 패키지 기준 URL로 파일을 먼저 확인하고 빌드 안내 후 코드 1로 종료. 에이전트가 임시 복사본으로 재현·검증 |
+
+
+### 2026-11-28 — build 스크립트 실행 확인
+
+- 사용자가 package.json의 scripts에 "build": "tsc"를 추가했다.
+- 에이전트가 저장 파일을 읽고 npm run build를 실행했다. 종료 코드 0이며 dist/server/main.js 등 서버 6개 파일과 dist/schema/parse-schema.js가 있는 것을 확인했다.
+- dev.js도 다시 읽어 serverEntryExists 이름과 import(serverEntryUrl.href) 적용을 확인했다. 이번 단계에서는 서버·DB를 실행하지 않았다.
+- README의 개발 서버 실행 예시를 npm run build 후 node cli.js dev로 갱신했다. 다음은 files 배열에 dist를 포함하는 단계다. 버전 변경·npm 배포·GitHub push는 하지 않았다.
+
+
+### 2026-11-28 — npm 패키지의 dist 포함 확인
+
+- 사용자가 package.json의 files 배열에 dist를 추가했다.
+- 에이전트가 npm pack --dry-run --json으로 패키지 목록을 검사했다. 총 27개 중 dist/server의 6개 모듈과 dist/schema/parse-schema.js가 포함됐고, cli.js와 src/commands/dev.js도 포함됐다.
+- .env, node_modules, .git, 기존 tgz 파일은 포함되지 않았다. 결과: /private/tmp/nanuk-pack-dist-20261128.json.
+- 이번 검사는 파일 목록 확인이다. 새 tgz 생성·설치·npm 배포는 실행하지 않았다. 버전은 로컬 0.5.0이며 개발 중인 0.6.0의 공개를 뜻하지 않는다.
+- README와 AGENTS를 갱신했다. 다음은 prepack에서 기존 build를 실행하여 압축 전에 최신 서버 파일을 만드는 단계다.
+
+
+### 2026-11-28 — prepack 자동 빌드 확인
+
+- 사용자가 scripts에 "prepack": "npm run build"를 추가했다.
+- 에이전트가 npm pack --dry-run --foreground-scripts를 실행했다. 로그에서 prepack → npm run build → tsc → 패키지 목록 생성 순서를 확인했고 전체 종료 코드는 0이었다.
+- 파일 목록은 27개이며 서버·파서 빌드 파일 7개가 포함됐다. 결과 로그: /private/tmp/nanuk-prepack-check-20261128.log.
+- 미리보기 검사이므로 새 tgz 생성·설치·npm 배포는 하지 않았다. README와 AGENTS에 자동 빌드 완료를 반영했고, 실제 설치 검증은 다음 단계로 남겼다.
+
+
+### 2026-11-28 — 실제 tgz 설치와 dev 서버 검증
+
+- 에이전트가 npm pack --foreground-scripts --pack-destination으로 임시 폴더에 실제 nanuk-cli-0.5.0.tgz를 만들었다. prepack 자동 빌드 후 27개 파일을 압축했고, 서버·파서 빌드 파일 포함 및 .env·node_modules·.git·기존 tgz 제외를 확인했다. 버전 숫자는 현재 로컬 package.json 값이며 공개 npm 0.5.0의 내용과 같다는 뜻은 아니다.
+- 별도 빈 프로젝트에서 npm install로 로컬 tgz와 의존성 118개를 설치했다. 원본 저장소나 node_modules를 링크하지 않았다. 검증 환경은 Node.js 22.19.0 / npm 10.9.3이다.
+- 독립 설치 경로, npm exec --offline -- nanuk --help(0), 실행 폴더의 스키마 preview(0), 미지원 명령(1), doctor 연결 성공(0), dev 시작, GET / 200, 미등록 테이블 GET 404, SIGINT 종료의 총 9개 검사를 통과했다.
+- 설치한 프로젝트에는 TypeScript가 없었고, 추가 컴파일 없이 패키지에 포함된 dist로 서버가 실행됐다. 스키마는 임시 프로젝트에서 읽었다. DB 접속 값은 원본 .env를 읽어 자식 프로세스 환경변수로 전달했으며 값이나 원본 서버 로그를 출력하지 않았다.
+- DB 접근은 연결 확인 SELECT 1과 읽기 전용 HTTP 검증으로 한정했다. 테이블·행은 생성하거나 변경하지 않았다. 이번에 실행한 서버만 SIGINT로 종료했고, 풀 종료 로그와 3000번 포트 해제를 확인했다.
+- 임시 설치 프로젝트(node_modules 포함)는 정리했다. tgz와 pack/install 로그는 /private/tmp/nanuk-install-check-20261128-Cv4vx2에 보관했다. 실행 스크립트와 결과는 /private/tmp/nanuk-installed-smoke-20261128.mjs 및 /private/tmp/nanuk-installed-smoke-report-20261128.json이다.
+- 이번 9개 검사는 일회성 설치 검증이며 기존 npm test 150개 집계에 더하지 않는다. README와 AGENTS에 검증 범위를 반영했다. 다음은 개발용 CORS와 Node 지원 범위 확인이며, 버전 변경·npm 배포·GitHub push는 하지 않았다.
+
+
+### 2026-11-29 — CORS 기본 주소 설정과 헤더 검증
+
+- 사용자가 main.ts의 enableShutdownHooks 다음, listen 전에 enableCors를 호출하고 origin을 http://localhost:5173으로 지정했다.
+- 에이전트가 npm run build 성공(종료 코드 0)을 확인한 뒤 실제 CLI 서버를 실행했다. 허용 Origin의 GET / 응답은 200이며 Access-Control-Allow-Origin이 지정한 주소와 일치했다.
+- POST·PATCH·DELETE의 OPTIONS 사전 요청은 모두 204였다. 허용 Origin, 요청 메서드와 content-type 헤더가 응답의 허용 목록에 포함됐다. 실제 데이터 변경 요청은 보내지 않았다.
+- Origin이 http://127.0.0.1:5173인 GET도 서버에서는 200이지만, 응답의 허용 Origin은 localhost:5173으로 유지되어 요청 Origin과 일치하지 않음을 확인했다. 이는 서버 자체가 403으로 접근을 막는다는 뜻이 아니다. 이번 검사는 HTTP 헤더 수준이며 실제 브라우저 검증과 구분한다.
+- 기본 GET 200·미등록 테이블 404도 유지됐다. 이번에 시작한 서버에 SIGINT를 보내 풀 종료·포트 해제를 확인했고 임시 폴더를 정리했다. DB는 초기화 SELECT 1만 실행했으며 데이터는 변경하지 않았다.
+- 일회성 스크립트: /private/tmp/nanuk-cors-smoke-20261129.mjs. 결과: /private/tmp/nanuk-cors-smoke-report-20261129.json. CORS 5개 사례와 기존 시작/종료 확인이며 npm test 150개 집계에 추가하지 않는다.
+- README와 AGENTS를 갱신했다. origin은 아직 코드에 고정되어 있으므로 다음은 FRONTEND_ORIGIN 환경변수로 설정할 수 있게 하는 단계다. 실제 React 호출과 Node 지원 범위 확인도 남아 있다. 버전 변경·배포·push는 하지 않았다.
+
+
+### 2026-11-29 — FRONTEND_ORIGIN 환경변수와 기본값 연결
+
+- 사용자가 .env에 FRONTEND_ORIGIN을 추가했다. 에이전트는 해당 키의 존재와 기대 주소 일치 여부만 확인했고 다른 설정 값은 출력하지 않았다.
+- 사용자가 main.ts의 origin을 process.env.FRONTEND_ORIGIN || "http://localhost:5173"으로 변경했다. dotenv.config가 먼저 실행되므로 현재 폴더의 설정을 읽는다.
+- npm run build는 종료 코드 0이었다. 임시 작업 폴더에서 실제 CLI 서버를 실행해 환경변수 지정(5199), .env 지정(5180), 키 누락(기본 5173), 빈 문자열(기본 5173)의 네 구성을 확인했다. 이 숫자는 각 localhost 주소의 포트이며 모두 HTTP를 사용했다.
+- 각 구성의 GET 허용 Origin과 POST·PATCH·DELETE OPTIONS 204 응답의 Origin·메서드·content-type 허용 헤더를 확인했다. 다른 Origin은 응답의 허용 주소와 일치하지 않았다. 기본 GET 200·미등록 테이블 404도 유지됐다.
+- DB는 초기화 SELECT 1만 실행했다. 원본 .env나 DB 데이터는 수정하지 않았다. 직접 실행한 네 서버의 SIGINT 종료·풀 정리·포트 해제를 확인하고 임시 파일을 삭제했다.
+- 실행 스크립트: /private/tmp/nanuk-cors-env-smoke-20261129.mjs. 결과: /private/tmp/nanuk-cors-env-report-20261129.json. 이번 검사는 일회성이며 기존 npm test 150개 집계에 더하지 않는다.
+- README와 AGENTS를 갱신했다. 실제 브라우저 검증은 아직 하지 않았으며 다음은 기존 React 게시판에서 Nanuk API를 호출하는 단계다. 배포·버전 변경·push는 하지 않았다.
+
+
+### 2026-11-29 — 기존 React 게시판에서 Nanuk 목록 표시 확인
+
+- 사용자가 board-crud/client/src/App.jsx의 useEffect fetch를 http://127.0.0.1:3000/posts로 수정했다. 에이전트가 저장 파일의 최종 주소를 확인했다.
+- 사용자가 node cli.js dev 실행 후 DB 연결 성공과 Nest 시작 로그를 확인했고, 별도 터미널에서 기존 React를 실행해 글 목록이 보인다고 보고했다. 브라우저 결과는 사용자 확인이며 에이전트가 브라우저를 직접 검사한 것은 아니다.
+- 기존 화면에는 글 작성과 작성 후 목록 재조회·입력칸 초기화가 구현되어 있다. handleSubmit의 두 fetch는 아직 localhost 주소이므로 목록 조회와 같은 127.0.0.1 주소로 맞추고 글 작성을 확인하는 단계로 이어간다.
+- README와 AGENTS의 목록 브라우저 확인 상태를 갱신했다. 작성·수정·삭제의 브라우저 검증은 아직 완료되지 않았다.
+
+| 단계 | 에러·상황 | 걸린 시간 | 해결 방법 |
+| --- | --- | --- | --- |
+| React API 주소 변경 | 저장된 fetch 주소에서 :3000 포트가 빠져 있음을 코드 리뷰에서 발견 | 미측정 | 사용자가 127.0.0.1 뒤에 :3000을 추가하고 저장. 이후 Nanuk 서버와 React를 실행해 목록 표시 확인 |
+
+
+### 2026-11-29 — React 글 작성과 목록 자동 갱신 확인
+
+- 사용자가 App.jsx handleSubmit의 POST와 작성 후 목록 재조회 주소를 http://127.0.0.1:3000/posts로 변경했다. 에이전트가 저장 파일에서 두 주소를 확인했다.
+- 사용자가 브라우저에서 글을 작성한 뒤 새로고침 없이 새 글이 목록에 보이고 제목·본문 입력칸이 비워졌다고 보고했다. 실제 작성은 사용자가 수행했으며 에이전트가 별도로 게시글을 생성한 것은 아니다.
+- 기존 handleSubmit의 성공 응답 검사 → 목록 재조회 → setPosts → 입력 상태 초기화 흐름을 재사용했다. README와 AGENTS에 브라우저 작성 확인 상태를 반영했다.
+- 다음은 각 게시글 옆에 삭제 버튼을 표시한 뒤 해당 글 ID로 DELETE 요청을 보내고 목록을 갱신하는 단계다. 수정·삭제 브라우저 검증은 아직 완료되지 않았다.
+
+
+### 2026-11-29 — React 삭제와 목록 갱신 확인
+
+- 사용자가 posts.map에 삭제 버튼을 추가하고 해당 post.id를 handleClick으로 전달했다. DELETE /posts/:id 응답을 res로 받아 성공 여부를 검사하고 try/catch로 오류를 처리했다.
+- 삭제 성공 후 GET /posts로 목록을 재조회하고 setPosts에 반영하도록 기존 작성 흐름을 재사용했다.
+- 사용자가 삭제 버튼을 누른 뒤 새로고침 없이 글이 사라졌다고 보고했다. 에이전트는 저장 코드를 검토했으며 직접 삭제 요청을 보내지 않았다.
+- 삭제 후 재조회 실패 문구는 사용자가 변경했다고 했으나, 이번 저장 파일 검토에서는 여전히 작성은 성공했지만…으로 남아 있었다. 삭제에 맞게 수정·저장할 필요가 있다.
+- README와 AGENTS에 사용자 확인 결과를 반영했다. 다음은 기존 제목·본문 입력칸을 재사용하는 수정 기능이며, editingId 상태로 수정 대상부터 기억하도록 한 단계씩 안내한다.
+
+
+### 2026-11-29 — 에이전트의 실제 브라우저 PATCH 검증 완료
+
+- 사용자가 남은 수정 API 브라우저 테스트와 기록을 에이전트에게 맡겼다. 새 Nanuk 제품 로직은 사용자가 배우며 작성하고, 검증용 UI·테스트·문서는 에이전트가 맡는 것으로 작업 방식을 정정했다. 기존 React의 GET·POST·DELETE는 사용자 확인이며, 아래 PATCH 검증은 에이전트가 실제 브라우저에서 수행한 결과다.
+- 현재 로컬 소스를 임시 폴더에 새로 컴파일하고 실제 Nest bootstrap·Service·MySQL 쿼리·CORS를 사용했다. 사용자 서버의 3000번 포트를 유지하기 위해 임시 빌드 사본의 listen 포트만 0(빈 포트 자동 선택)으로 바꿨다. 제품 소스·원본 .env·기존 DB는 수정하지 않았다. 이번 검사는 npm 설치본 재검사가 아니다.
+- Chrome 158에서 http://localhost:52886의 검증 페이지 버튼을 눌러 http://127.0.0.1:52888 API로 실제 fetch 요청을 보냈다. 별도 임시 DB에는 사용자 2명·게시글 2개만 준비했다. React 게시판의 수정 UI를 추가한 것은 아니다.
+- 결과: **21/21 통과**. 초기 목록 1건, 정상 PATCH 6건, 400 오류 11건, 404 오류 2건, 다른 Origin 차단 1건이다. 정상 응답은 200과 대상 ID를 확인했다. 각 요청 후 목록을 다시 조회하여 부분 수정 시 생략한 컬럼·다른 행이 유지되고, 거부된 요청은 데이터를 바꾸지 않는지 비교했다. 오류 응답의 한국어 JSON 메시지도 브라우저에서 읽었다.
+
+| 번호 | 검사 | 응답·동작 | 결과 |
+| --- | --- | --- | --- |
+| 1 | 처음 목록 조회 | 200 | 통과 |
+| 2 | 제목만 수정하고 본문·다른 행 유지 | 200 | 통과 |
+| 3 | 제목·본문 동시 수정과 한글·이모지 보존 | 200 | 통과 |
+| 4 | 같은 값 재전송도 성공 | 200 | 통과 |
+| 5 | 허용된 본문 null 저장 | 200 | 통과 |
+| 6 | 빈 문자열 저장 | 200 | 통과 |
+| 7 | 존재하는 외래키로 변경 | 200 | 통과 |
+| 8 | 필수 제목 null 거부 | 400 | 통과 |
+| 9 | 미등록 컬럼 거부 | 400 | 통과 |
+| 10 | 자동 생성 ID 변경 거부 | 400 | 통과 |
+| 11 | 제목 101자 거부 | 400 | 통과 |
+| 12 | 제목 숫자 타입 거부 | 400 | 통과 |
+| 13 | user_id 문자열 타입 거부 | 400 | 통과 |
+| 14 | 없는 외래키 부모 거부 | 400 | 통과 |
+| 15 | 수정할 값이 없는 객체 거부 | 400 | 통과 |
+| 16 | 배열 본문 거부 | 400 | 통과 |
+| 17 | TEXT 65536바이트 거부 | 400 | 통과 |
+| 18 | 숫자가 아닌 ID 거부 | 400 | 통과 |
+| 19 | 없는 행 404 | 404 | 통과 |
+| 20 | 미등록 테이블 404 | 404 | 통과 |
+| 21 | 다른 프론트 Origin의 PATCH를 브라우저가 차단 | 브라우저 차단 | 통과 |
+
+- 최종 DB를 브라우저와 별도의 MySQL 연결로 직접 조회했다. 1번 글은 user_id=2, 제목 `최종 수정 😀`, 본문 `브라우저 PATCH 저장 확인`으로 저장됐다. 2번 글과 사용자 2명은 유지됐다. SQL처럼 보이는 본문도 문자열 값 그대로 저장됐다.
+- 서버가 받은 OPTIONS는 5건이었다. 허용한 localhost Origin의 PATCH·오류 응답은 브라우저가 읽을 수 있었다. 허용하지 않은 http://127.0.0.1:52886의 iframe에서는 JSON PATCH가 사전 요청 이후 차단됐고, 해당 Origin의 PATCH는 서버에 도착하지 않았다. 이 결과는 이번 JSON PATCH 요청의 CORS 동작이며 CORS를 인증·권한 검사로 간주하지 않는다.
+- 종료 후 임시 DB를 삭제하고 information_schema에서 사라진 것을 확인했다. 직접 시작한 Nest 앱·DB 풀·검증 페이지 서버·임시 빌드 폴더를 정리했다. 임시 포트 52886/52888은 해제됐고 사용자의 기존 3000/5173 서버는 유지됐다. 검증용 브라우저 탭도 닫았다.
+- 준비 중 첫 실행은 테스트 도구가 Nest listen 메서드를 덮어쓰지 못해 기존 포트와 충돌했다. Nest 프록시 구현을 확인한 뒤 임시 빌드의 포트만 바꾸는 방식으로 해결했고 첫 시도의 임시 DB도 정리했다. 제품 코드 결함이나 사용자 구현 오류로 기록하지 않는다.
+- 실행 파일: /private/tmp/nanuk-patch-browser-runner-20261129.mjs, 페이지: /private/tmp/nanuk-patch-browser-page-20261129.js, 결과: /private/tmp/nanuk-patch-browser-report-20261129.json. 결과의 databaseVerified·databaseRemoved·cleanup은 true, blockedOriginPatchSent는 false다. 임시 경로의 파일은 OS 정리로 사라질 수 있으므로 검사 내역과 결과는 이 문서에도 남겼다.
+- 이번 검사는 일회성 브라우저 검사이며 기존 npm test 150개에 합산하지 않는다. npm test 전체를 이번 작업에서 재실행한 것은 아니다. README·AGENTS의 브라우저 수정 미완료 문구를 갱신했다. 공개/로컬 버전은 0.5.0, 개발 목표는 0.6.0이며 버전 변경·npm 배포·커밋·push는 하지 않았다.
+
+| 단계 | 에러·상황 | 걸린 시간 | 해결 방법 |
+| --- | --- | --- | --- |
+| 학습·검증 역할 조정 | 사용자가 Nanuk 학습 외에 React 테스트 화면까지 계속 작성해야 하는지 의문 제기 | 미측정 | 새 제품 로직은 사용자, 검증 UI·브라우저 테스트·기록은 에이전트가 담당. 남은 PATCH는 별도 페이지로 검증 완료 |
+| 브라우저 테스트 준비(에이전트) | 검증 도구의 포트 변경 방식이 동작하지 않아 기존 서버 포트와 충돌 | 미측정 | 임시 빌드 사본의 포트만 자동 할당으로 바꾸고 재실행. 제품 소스와 사용자 서버 유지 |
+
+
+### 2026-11-29 — Node 지원 범위와 네 버전 실행 확인
+
+- 사용자가 0.6.0 배포 준비의 첫 단계로 Node 버전 확인을 요청했다. 현재 package.json과 package-lock.json의 engines는 모두 `^22.13.0 || >=24.0.0`이다. 의미는 Node 22.x 중 22.13.0 이상 또는 Node 24.0.0 이상이며, 23.x는 포함하지 않는다.
+- 잠금 파일의 의존성 항목 138개(실행 의존성 117개)를 검사했다. Node engines가 선언된 108개에 대해 semver.subset으로 Nanuk의 지원 범위가 요구 조건에 포함되는지 비교했고 충돌은 0개였다. 현재 설치된 패키지 버전과 잠금 파일 버전의 차이도 없었다. 다른 OS·CPU용 TypeScript 선택 패키지 19개가 설치되지 않은 것은 정상이며 실행 의존성 누락으로 취급하지 않았다.
+- 주요 조건: @nestjs/core 12.6.0은 Node >=20, Nest가 사용하는 file-type 22.3.0은 >=22, @inquirer/password 5.2.5 및 관련 패키지는 >=23.5.0 또는 ^22.13.0 또는 ^20.17.0이다. mysql2 3.24.6은 >=8.0, TypeScript 7.0.2는 >=16.20.0이다. 현재 Nanuk 범위는 이 조건들을 만족하므로 변경하지 않았다. @types/node의 버전은 타입 정의 버전이며 곧바로 실행 Node 최소 버전이 되지는 않는다.
+- 지원 범위의 시작점인 [Node 22.13.0](https://nodejs.org/en/blog/release/v22.13.0)과 [Node 24.0.0](https://nodejs.org/en/blog/release/v24.0.0)은 공식 배포 파일을 임시 폴더에 받아 SHASUMS256.txt와 SHA-256을 대조했다. 24.22.1·25.9.0은 기존 Volta 설치를 사용했다. 전역 Node 선택이나 프로젝트 의존성은 변경하지 않았다.
+- 각 버전의 Node 바이너리를 절대 경로로 실행하고, 자식 프로세스도 같은 Node를 사용하도록 해당 bin 경로를 PATH 앞에 넣었다. 현재 소스를 별도 임시 출력 폴더로 빌드하고, npm test와 같은 test/*.test.js 6개 파일을 Node 테스트 러너로 실행했다. CLI --help와 각 Node에 포함된 npm --version도 종료 코드 0이었다.
+
+| Node 버전 | 빌드 | 자동 테스트 | CLI 도움말 |
+| --- | --- | --- | --- |
+| 22.13.0 | 통과 | 150 통과, 실패 0 | 통과 |
+| 24.0.0 | 통과 | 150 통과, 실패 0 | 통과 |
+| 24.22.1 | 통과 | 150 통과, 실패 0 | 통과 |
+| 25.9.0 | 통과 | 150 통과, 실패 0 | 통과 |
+
+- 검증 환경은 macOS arm64다. 서버 테스트는 실제 Nest HTTP·Service·SQL 생성과 DB 대역을 사용하며 실제 MySQL에는 접속하지 않는다. 모든 Node 버전·운영체제의 동작을 보증하지 않으며, 향후 의존성 버전이 달라지면 다시 확인해야 한다. 같은 테스트 150개를 네 번 실행했으므로 테스트 개수는 150개로 유지한다.
+- 실행기: /private/tmp/nanuk-node-compat-runner-20261129.mjs. 의존성 검사: /private/tmp/nanuk-node-engine-audit-20261129.json. 버전별 빌드·테스트·도움말 로그와 보고서: /private/tmp/nanuk-node-compat-20261129-f8d76_8k. 임시 빌드 출력과 이번에 받은 Node 바이너리는 검사 후 정리했고 결과 로그만 남겼다.
+- README·AGENTS의 Node 검증 대기 문구를 완료 상태로 갱신했다. package.json·잠금 파일의 버전과 engines는 변경하지 않았다. 다음 단계는 0.6.0 배포용 README 정리, 버전 변경, 최종 패키지 확인이다. 배포·커밋·push는 하지 않았다.
+
+
+### 2026-11-29 — 0.6.0 배포용 README 재구성
+
+- 사용자가 0.6.0 배포 내용에 맞게 README 정리를 요청했다. 현재 저장된 CLI·스키마 파서·SQL 생성기·Nest Controller·Service·CORS·종료 처리와 문구를 대조했다.
+- 소개를 스키마로 MySQL 테이블을 만들고 로컬 CRUD API를 실행하는 도구로 갱신하고 명령 표에 dev를 포함했다. 빠른 시작은 설치→init→create-db/doctor→schema.nanuk 작성→preview/create-table→dev 순서로 정리했다.
+- 첫 예제는 외래키 없는 posts 한 개로 끝까지 따라갈 수 있게 구성했다. POST·GET·PATCH·DELETE의 curl, 상태 코드, 반환 ID 사용법, 입력 검사, 같은 값 수정, nullable·NOT NULL, 실제 목록 반환 범위를 설명했다. 외래키 예시는 별도의 대체 스키마임을 밝히고 유저를 먼저 생성해 반환 ID를 user_id로 쓰도록 안내했다.
+- React fetch 예시와 FRONTEND_ORIGIN 위치·기본값·프로토콜/호스트/포트 일치·서버 재시작을 안내했다. DB_PORT와 API 고정 포트를 구분하고 init이 스키마·FRONTEND_ORIGIN을 자동 생성하지 않는 점도 설명했다.
+- npm 설치본은 빌드 없이 실행하고 Git 소스 개발은 npm run build 후 실행하도록 구분했다. 로컬 개발용 서버의 인증 부재, 실제 DB 구조와 스키마를 맞춰야 하는 점, 자동 재시작·마이그레이션·SDK 등 미지원 범위를 반영했다.
+- DB·테이블 생성의 확인·취소·부분 성공, 설정 우선순위·비밀번호 저장·Git 제외·오류 진단·Node 검증 근거는 관련 절로 모았다. 이전 버전으로 설치하게 하던 @0.5.0 명령과 API를 문서 끝의 개발 전용 기능으로 설명하던 절을 제거했다.
+- README는 **0.6.0 기준 사용 안내를 미리 준비한 문서**다. npm 설치 명령은 @0.6.0을 지정하지만 이번 작업에서 설치·배포를 실행한 것은 아니다. 공개 완료 주장은 하지 않았으며 package.json·잠금 파일은 아직 0.5.0이다. 공개 상태와 남은 배포 절차는 AGENTS와 이 기록에서 관리한다.
+- 검증: README의 스키마 2개를 임시 폴더에서 실제 CLI preview로 실행해 종료 코드 0을 확인했고, 외래키 예시 SQL은 출력과 정확히 일치했다. bash 블록 11개는 bash -n으로, JSON·JS 예시는 파싱으로 확인했다. 내부 링크 9개, 코드 블록 짝, LICENSE 파일 경로도 확인했다. DB 변경 요청·패키지 설치는 실행하지 않았으며 문서 변경만으로 기존 150개 테스트를 반복하지 않았다.
+- 일회성 문서 검사 결과: /private/tmp/nanuk-readme-check-20261129.json. 임시 스키마 폴더는 정리했다. 코드·버전·의존성 변경, 커밋·push·npm 배포는 하지 않았다. 다음 단계는 package.json·잠금 파일의 0.6.0 변경과 최종 패키지 검사다.
+
+
+### 2026-11-29 — 0.6.0 tgz 독립 설치와 최종 검증
+
+- 사용자가 package.json을 0.6.0으로 바꾸고 pack·설치를 했다고 보고한 뒤 테스트를 요청했다. nanuk-cli-0.6.0.tgz의 package.json 버전, README, src·dist 파일을 현재 작업 파일과 비교해 모두 일치함을 확인했다. 파일은 27개이며 서버 빌드·스키마 파서·라이선스·로고가 포함되고 .env·node_modules·.git·다른 tgz는 포함되지 않았다.
+- 검사한 tgz SHA-256: `9ea600922cd57686286f6eeb9d843b69c480d5a06e7688a86e182e251c3fa450`.
+- package-lock.json 최상위와 packages[""]의 버전만 0.5.0으로 남아 있어 두 곳을 0.6.0으로 맞췄다. 의존성 버전은 바꾸지 않았다. 이 잠금 파일은 tgz에 포함되지 않으므로 검사 대상 tgz의 내용·해시는 그대로다.
+- 현재 PATH의 nanuk은 Volta 경로를 거쳐 로컬 소스 cli.js를 가리켰다. 사용자의 설치를 독립 설치 검증으로 간주하지 않고, 빈 임시 프로젝트에 해당 tgz를 npm install로 설치했다. 118개 패키지를 설치했으며 소스/node_modules 링크와 TypeScript 없이 포함된 dist로 실행했다. 사용자 전역 설치·링크는 변경하지 않았다.
+- 현재 소스의 npm test: **150 통과, 실패 0**. 실행 환경은 Node 22.19.0 / npm 10.9.3 / macOS arm64이며 실제 DB 검사는 MySQL 9.3.0에서 수행했다.
+- 설치본의 **CLI·설치·CORS·종료 검사 20개 통과**:
+
+| 범위 | 확인 내용 |
+| --- | --- |
+| 설치 | 독립 설치 경로·0.6.0·TypeScript 부재·소스 링크 없음 |
+| 도움말·오류 | dev 도움말, 미지원 명령 종료 코드 1 |
+| init | 기존 .env 보존·.gitignore의 .env 규칙 준비 |
+| create-db | 취소 시 DB 없음, y 승인 후 임시 DB 생성, 기존 DB 오류 1 |
+| doctor | 설치본의 실제 SELECT 1 성공 |
+| preview·create-table | 외래키 SQL, 취소 시 테이블 없음, 승인 후 8개 테이블·외래키 생성, 기존 테이블 오류 1 |
+| dev | 설치본을 수정하지 않고 원래 진입점으로 127.0.0.1:3000 실행, GET / 200 |
+| CORS | GET 허용 Origin, POST·PATCH·DELETE OPTIONS 204와 허용 메서드·헤더, 다른 Origin의 허용 헤더 불일치 |
+| 종료 | SIGINT 후 DB 풀 종료·서버 종료·포트 해제 |
+
+- 동일하게 실행 중인 **설치본 API의 실제 MySQL CRUD 86개 모두 통과**: GET·POST 36개, PATCH 31개, DELETE 19개. 기존 검사 시나리오를 재사용했고 소스를 다시 빌드하거나 설치된 서버 파일의 포트를 바꾸지 않았다. 정상 저장·부분 수정·같은 값 수정·nullable·INT/TEXT 경계·식별자/값 처리·없는 외래키 부모 400·없는 행 404·참조 중인 부모 삭제 409·거부 요청의 데이터 미변경을 확인했다.
+- CORS는 이번에는 HTTP 헤더 수준 검사다. 실제 브라우저 차단은 앞선 11월 29일 Chrome 21개 검사와 구분한다. 일회성 20+86 검사는 npm test 150개 집계에 합산하지 않는다.
+- 첫 설치 검사에서 create-table의 질문이 뜨기 전에 stdin에 답과 EOF를 보내 `readline was closed`를 재현했다. 검사 도구를 질문 출력 후 답을 쓰고 입력을 유지하는 방식으로 바꾸자 취소·생성 모두 통과했다. 제품 코드는 수정하지 않았다. 파이프로 답을 미리 보내 종료하는 비대화형 실행은 이번에 지원을 보장하지 않는다. 첫 시도의 임시 DB·설치 폴더도 정리했다.
+- 최종 검사 후 임시 DB 삭제를 information_schema로 확인했다. 직접 실행한 서버·DB 연결·임시 설치 프로젝트를 정리했고 3000번 포트가 해제됐다. 기존 DB 데이터는 변경하지 않았다.
+- 결과: /private/tmp/nanuk-release-060-report-20261129.json. 실행기: /private/tmp/nanuk-release-060-check-20261129.mjs. 자동 테스트 로그: /private/tmp/nanuk-release-060-tests-20261129.log. 상세 실행 로그: /private/tmp/nanuk-release-060-live-20261129.log.
+- README는 검사한 tgz와 일치하는 0.6.0 배포용 문서를 유지했다. AGENTS와 이 개발 기록의 현재 상태를 갱신했다. npm publish·Git 커밋·push는 실행하지 않았다. 다음은 0.6.0 npm 배포 후 공개 버전·README·설치본 확인이다.
+
+| 단계 | 에러·상황 | 걸린 시간 | 해결 방법 |
+| --- | --- | --- | --- |
+| 버전 변경 검토 | package.json은 0.6.0인데 잠금 파일의 루트 버전 두 곳은 0.5.0 | 미측정 | 두 곳만 0.6.0으로 변경, 의존성 변경 없음 확인 |
+| 설치 검증 구분 | PATH의 nanuk 명령은 로컬 소스 링크를 실행 | 미측정 | 사용자 링크를 유지하고 tgz를 빈 임시 프로젝트에 독립 설치해 검사 |
+| 테스트 입력(에이전트) | create-table 질문 전에 답과 EOF를 보내 readline 종료 | 미측정 | 질문 출력 후 답을 보내도록 검사 도구 수정, 동일 tgz로 재설치·재검증 |
+
+
+### 2026-11-29 — npm 0.6.0 공개 확인과 GitHub 백업
+
+- 사용자가 0.6.0 배포 완료를 알리고 공개 확인과 GitHub 백업을 요청했다. 공식 npm 레지스트리에서 `nanuk-cli@0.6.0`과 `latest=0.6.0`을 확인했다. 레지스트리 배포 시각은 한국 시간 2026-11-29 02:25:54다.
+- 공개 tgz의 SHA-256은 `9ea600922cd57686286f6eeb9d843b69c480d5a06e7688a86e182e251c3fa450`으로, 앞서 CLI·CORS·종료 20개와 실제 MySQL CRUD 86개를 검증한 tgz와 바이트까지 일치한다. 포함된 27개 파일도 현재 제품 파일과 일치하며 README는 0.6.0 사용법이다. 이번에는 npm 웹페이지의 캐시·렌더링 대신 실제 배포 패키지의 README를 확인했다.
+- 별도 캐시·빈 임시 프로젝트에 레지스트리에서 `nanuk-cli@0.6.0`을 독립 설치했다. 의존성 설치 시 `--ignore-scripts`를 사용했고 사용자 전역 링크·설치는 변경하지 않았다. 설치본은 소스 링크·TypeScript 없이 실행됐다.
+- 공개 설치본 검사 **10개 통과**: 버전·독립 경로·bin, README 일치, dev 포함 도움말, 미지원 명령 종료 코드 1, 실행 폴더 스키마의 preview, doctor 실제 DB 연결, dev 시작·GET / 200, 미등록 테이블 404, PATCH CORS 사전 요청 204, SIGINT 후 DB 풀·서버 종료·포트 해제. DB 데이터 변경 요청은 실행하지 않았다. 임시 설치 프로젝트는 정리했다.
+- GitHub에 백업할 현재 소스로 `npm test`를 다시 실행해 **150 통과, 실패 0**을 확인했다. 공개 tgz가 기존 최종 검사본과 동일하므로 실제 CRUD 86개는 이번에 중복 실행하지 않았다.
+- README 자체는 공개 tgz와 일치하여 추가 수정하지 않았다. AGENTS와 이 기록의 현재 공개 버전을 0.6.0으로 갱신했다. 과거 시점의 미배포 기록은 당시 경과로 유지했다.
+- 백업 대상: main의 0.6.0 CRUD·dev·CORS·빌드/배포 설정, 자동 테스트, README, 버전·잠금 파일, 작업 안내와 개발 기록. 원격 main과 로컬 HEAD는 백업 준비 시 같은 커밋이었다. .env·node_modules·dist·tgz의 Git 제외를 확인했다.
+- 근거: `/private/tmp/nanuk-published-060-889n31qj/registry-report.json`, 같은 폴더의 `smoke-report.json`·`server.log`·`install.log`, `/private/tmp/nanuk-published-060-tests-20261129.log`.
