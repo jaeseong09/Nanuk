@@ -1,16 +1,17 @@
 # Nanuk 개발 기록
 
-## 현재 상태 — 2026-11-29 (한국 시간)
+## 현재 상태 — 2026-11-30 (한국 시간)
 
-- **npm 공개 최신 버전은 0.6.0이다.** 사용자의 배포 후 2026-11-29 레지스트리의 version·latest와 공개 tgz를 확인했다. 공개 tgz는 앞서 최종 검증한 로컬 tgz와 바이트까지 같고, 포함된 README·제품 파일도 현재 파일과 일치한다. 공개본을 새 임시 폴더에 설치해 CLI·doctor·dev·CORS·종료 검사 10개를 통과했다. 로컬 package.json·잠금 파일도 0.6.0이며 현재 소스 자동 테스트 150개를 다시 통과했다.
+- **npm 공개 version·latest는 모두 0.7.0이다.** 2026-11-30 레지스트리를 다시 확인했다. 공개 dist.integrity는 독립 설치 검증한 0.7.0 tgz와 일치하고 공개 README도 현재 문서와 일치한다. package.json·잠금 파일 루트 두 곳은 모두 0.7.0이다. init의 예시 스키마·프론트 주소·API 포트 설정과 dev의 실행 주소·API 목록·포트 충돌 안내가 포함된다. 이번 요청에서 에이전트가 npm 배포를 실행한 것은 아니다.
+- **0.7.0 로컬 진행:** init의 선택적 예시 schema.nanuk 생성과 FRONTEND_ORIGIN 입력·검증·저장을 구현했다. 스키마의 기존 파일 보존·건너뛰기·취소 검사와 PTY 10개를 통과했다. 프론트 주소는 기본값, HTTP/HTTPS 주소, 경로 제거, 잘못된 주소, Ctrl+C, 기존 파일 보존을 포함한 별도 PTY 15개를 통과했고 기존 npm test도 150개 통과했다. 일회성 검사는 npm test 집계에 합산하지 않는다. API_PORT의 입력·검사·저장과 dev 적용도 완료했고 별도 시나리오 27개(init 16, dev 오류 6, 실제 서버 5)와 기존 자동 테스트 150개를 통과했다. 서버 실행 주소·스키마별 API 목록 출력과 EADDRINUSE 안내도 구현했고 실제 실행 4개 시나리오와 기존 자동 테스트 150개를 통과했다. 별도 빈 폴더에서 시작한 실제 MySQL 전체 흐름도 14개 확인 항목을 모두 통과했다. README를 정식 0.7.0 사용법으로 확정하고 최종 tgz에 포함했다. 실제 별도 설치본에서 25개 확인 항목과 기존 자동 테스트 150개를 모두 통과했다. 공개 무결성·README 일치까지 확인했다. 다음 기능 제안은 프론트 SDK·타입 생성이며 이후 연결 설정·진단·안정화 순서로 진행한다.
 - 기존 CLI 명령은 src/commands, 스키마 파서·SQL 생성기는 src/schema, 새 Nest 서버는 src/server에 있다. tsc는 src의 구조를 유지하여 dist로 변환하며 기존 JS 파서도 함께 포함한다.
 - SchemaService가 실행 폴더의 schema.nanuk을 읽고 기존 parseSchema로 검사한 결과를 보관한다. AppService가 허용된 테이블인지 확인하고, DatabaseService가 escapeId로 이름을 감싸서 실제 DB를 조회·저장한다.
 - GET/POST /:tableName 및 PATCH/DELETE /:tableName/:id 구현. 에이전트가 11월 28일 임시 DB에서 CRUD와 오류 처리를 검증했다. 로컬 CLI의 dev 분기에서 서버를 시작하도록 연결했다.
 - 정상 종료 및 DB 연결 실패 후 풀 정리는 사용자 실행 로그로 확인했다. 접속 설정 누락·공백과 포트 범위 검사도 추가했다.
 - 자동 테스트는 npm test 집계 150개 통과(기존 41개 + dev 3개 + 서버 그룹 1개/세부 사례 105개). 별도로 실행한 실제 MySQL 검사 86건(GET/POST 36 + PATCH 31 + DELETE 19)도 모두 통과했다. 실제 DB 검사는 npm test에 포함되지 않는다.
-- INT 상·하한 초과, TEXT 바이트 제한, 없는 외래키 대상에 대한 오류 안내를 보완했다. 이전의 일반 500 응답 4건은 이제 400으로 안내하며 저장되지 않는다. 생성 성공 응답도 `{ id: result.insertId }`로 정리했다. PATCH와 DELETE는 성공 시 `{ id: rowId }`를 반환하며 없는 행은 404로 안내한다. 참조 중인 부모의 DELETE는 409로 막는다. 로컬 실행은 npm run build 후 node cli.js dev이며, 빌드 파일 누락 안내까지 구현했다. pack 전 빌드 자동화와 실제 tgz 설치 검증도 확인했다. CORS는 FRONTEND_ORIGIN을 읽고 누락·빈 문자열이면 http://localhost:5173을 사용한다. 빌드와 네 설정의 GET/사전 요청 헤더를 확인했다. 사용자가 기존 React 게시판에서 Nanuk 목록 조회·작성·삭제와 새로고침 없는 목록 갱신을 확인했다. 작성 후 입력칸 초기화도 확인했다. 11월 29일 에이전트가 별도 검증 페이지와 임시 DB로 실제 Chrome에서 PATCH 관련 21개 검사를 통과했고 임시 DB·서버를 정리했다. React 수정 화면 구현은 이번 범위가 아니다. 이어서 잠금 파일의 Node 요구 조건을 검사했고 Node 22.13.0·24.0.0·24.22.1·25.9.0 각각에서 빌드·도움말·자동 테스트 150개를 통과했다. 지원 범위는 유지한다. README도 0.6.0 기준의 설치·dev·CRUD·CORS 사용법으로 정리했다. 사용자가 만든 0.6.0 tgz를 독립 설치하여 CLI·CORS·종료 20개와 실제 MySQL CRUD 86개를 통과했고, 자동 테스트 150개도 다시 확인했다. npm 배포 후 공개본 확인도 완료했다.
+- INT 상·하한 초과, TEXT 바이트 제한, 없는 외래키 대상에 대한 오류 안내를 보완했다. 이전의 일반 500 응답 4건은 이제 400으로 안내하며 저장되지 않는다. 생성 성공 응답도 `{ id: result.insertId }`로 정리했다. PATCH와 DELETE는 성공 시 `{ id: rowId }`를 반환하며 없는 행은 404로 안내한다. 참조 중인 부모의 DELETE는 409로 막는다. 로컬 실행은 npm run build 후 node cli.js dev이며, 빌드 파일 누락 안내까지 구현했다. pack 전 빌드 자동화와 실제 tgz 설치 검증도 확인했다. CORS는 FRONTEND_ORIGIN을 읽고 누락·빈 문자열이면 http://localhost:5173을 사용한다. 빌드와 네 설정의 GET/사전 요청 헤더를 확인했다. 사용자가 기존 React 게시판에서 Nanuk 목록 조회·작성·삭제와 새로고침 없는 목록 갱신을 확인했다. 작성 후 입력칸 초기화도 확인했다. 11월 29일 에이전트가 별도 검증 페이지와 임시 DB로 실제 Chrome에서 PATCH 관련 21개 검사를 통과했고 임시 DB·서버를 정리했다. React 수정 화면 구현은 이번 범위가 아니다. 이어서 잠금 파일의 Node 요구 조건을 검사했고 Node 22.13.0·24.0.0·24.22.1·25.9.0 각각에서 빌드·도움말·자동 테스트 150개를 통과했다. 지원 범위는 유지한다. 0.6.0 배포 당시 README도 해당 버전의 설치·dev·CRUD·CORS 사용법으로 정리했다. 사용자가 만든 0.6.0 tgz를 독립 설치하여 CLI·CORS·종료 20개와 실제 MySQL CRUD 86개를 통과했고, 자동 테스트 150개도 다시 확인했다. npm 배포 후 공개본 확인도 완료했다.
 - CRUD 테스트와 11월 29일 브라우저 PATCH 검사는 고유한 임시 DB에서 실행하고 삭제까지 확인했다. 별도 dev 시작/종료 검사는 연결 확인과 읽기 전용 HTTP 요청으로 수행했다. 기존 DB 데이터는 변경하지 않았으며 사용자가 실행해 둔 Nanuk·React 서버와 Docker MySQL은 유지했다.
-- 0.6.0 GitHub 백업 범위는 제품 소스·자동 테스트·README·버전 및 잠금 파일·개발 기록이다. .env·node_modules·dist·tgz는 제외한다. npm 배포와 공개본 검증은 완료했고 다음 기능의 범위는 아직 정하지 않았다.
+- 0.6.0 GitHub 백업 범위는 제품 소스·자동 테스트·README·버전 및 잠금 파일·개발 기록이다. .env·node_modules·dist·tgz는 제외한다. 0.6.0 npm 배포·공개본 검증·GitHub main 백업(c87ad08)은 완료했다. 이후 0.7.0 공개도 확인했으며 사용자가 이번 init·dev 개선·버전·문서를 GitHub에 백업하도록 요청했다. 백업 범위와 공개 확인 근거는 마지막 기록을 참고한다.
 
 ## 초기 구현 상태 — 2026-11-17 (한국 시간)
 
@@ -1440,3 +1441,243 @@ README와 AGENTS의 개발 소스 설명을 CRUD 완료 상태로 갱신했다. 
 - README 자체는 공개 tgz와 일치하여 추가 수정하지 않았다. AGENTS와 이 기록의 현재 공개 버전을 0.6.0으로 갱신했다. 과거 시점의 미배포 기록은 당시 경과로 유지했다.
 - 백업 대상: main의 0.6.0 CRUD·dev·CORS·빌드/배포 설정, 자동 테스트, README, 버전·잠금 파일, 작업 안내와 개발 기록. 원격 main과 로컬 HEAD는 백업 준비 시 같은 커밋이었다. .env·node_modules·dist·tgz의 Git 제외를 확인했다.
 - 근거: `/private/tmp/nanuk-published-060-889n31qj/registry-report.json`, 같은 폴더의 `smoke-report.json`·`server.log`·`install.log`, `/private/tmp/nanuk-published-060-tests-20261129.log`.
+
+
+### 2026-11-29 — 0.7.0 개발: init의 예시 스키마 생성과 검증
+
+**상태:** 사용자 작성 로컬 소스에 구현·검증 완료. 공개 npm은 마지막 확인 기준 0.6.0이고, 이 기능의 배포나 버전 변경은 아직 하지 않았다.
+
+- 사용자가 schemaContent·schemaPath·schemaExists를 만들고 기존 스키마 확인, readline 질문, y 조건, wx 저장, 성공·실패·건너뛰기 안내, Ctrl+C 취소를 단계별로 작성했다. 에이전트는 실제 저장 파일을 읽어 리뷰하고 테스트를 수행했다.
+- 예시는 posts 하나에 id auto, title varchar(100) NOT NULL, content text를 담는다. 처음 예시에 있던 user_id ref users.id는 users 정의가 없는 점을 코드 리뷰에서 확인해 제거했다. 실제 MySQL 테이블을 생성하는 기능이 아니라 스키마 파일을 준비하는 기능이다.
+- 실행 순서: .gitignore 준비 → schema.nanuk 확인·질문·선택 생성 → .env 확인·입력. .env가 이미 있는 경우에도 스키마 준비를 할 수 있도록 기존 .env 조기 종료보다 앞에 배치했다. 이미 존재하는 스키마는 질문 없이 유지한다.
+- 응답을 trim·toLowerCase로 정리하고 y일 때만 파일을 만든다. n·엔터 등 다른 입력은 건너뛰기를 안내하고 .env 단계로 진행한다. writeFileSync에는 wx를 사용해 질문을 기다리는 중 생긴 파일도 덮어쓰지 않는다. 성공 안내는 저장 다음에 출력한다.
+- 스키마 질문 전용 readline과 AbortController·취소 여부 변수를 사용했다. SIGINT에서 취소 표시·종료 코드 130·abort를 적용하고, question에 signal을 전달했다. catch에서 취소를 먼저 안내하고 return하므로 일반 오류의 종료 코드 1로 덮어쓰지 않는다. finally에서 readline을 닫은 뒤 DB 질문으로 이어지거나 종료한다.
+- **앞선 별도 PTY Ctrl+C 검사 통과:** 취소 안내, 종료 코드 130, 스키마 미생성, 기존 .env 보존, 다음 .env 단계 미진입을 확인했다. 검사 후 임시 폴더를 정리했다.
+- **이번 임시 폴더 시나리오 10개 모두 통과:**
+
+| 시나리오 | 기존 .env | 새 .env | 확인 내용 |
+| --- | --- | --- | --- |
+| y 입력 | 통과 | 통과 | 예시 생성·성공 안내, preview SQL 일치, 재실행 시 두 파일 보존 |
+| n 입력 | 통과 | 통과 | 스키마 미생성·건너뛰기 안내, 이후 .env 보존 또는 설정 입력 진행 |
+| 엔터 입력 | 통과 | 통과 | 스키마 미생성·건너뛰기 안내, 이후 .env 보존 또는 설정 입력 진행 |
+| 기존 스키마 있음 | 통과 | 통과 | 스키마 질문 없음, 원본 바이트 그대로 유지, .env 단계 진행 |
+| 앞뒤 공백이 있는 대문자 Y | 통과 | 해당 없음 | 입력 정리 후 생성, preview와 재실행 보존 확인 |
+| 질문 대기 중 파일이 생김 | 통과 | 해당 없음 | wx로 덮어쓰기 방지, 기존 내용 보존, 실패 안내·종료 코드 1, 거짓 성공 안내 없음 |
+
+- 새 .env 시나리오는 스키마 처리 후 DB 주소·포트·사용자·DB 이름·비밀번호 질문까지 실제 PTY 입력으로 완료했다. 가상 접속 정보로 생성된 설정을 확인했으며 MySQL 접속은 하지 않았다. 모든 시나리오에서 기존 .gitignore 내용과 .env 제외 규칙도 확인했다.
+- 생성한 스키마의 preview는 posts의 id INT AUTO_INCREMENT PRIMARY KEY, title varchar(100) NOT NULL, content text를 출력했다. SQL을 실행하거나 DB 데이터를 변경하지 않았다.
+- 기존 `npm test`: **150 통과, 실패 0**. 위 10개와 별도 Ctrl+C 검사는 일회성 실행이며 저장소 자동 테스트 개수에 포함하지 않는다. 기존 자동 테스트나 제품 소스를 에이전트가 수정하지 않았다.
+- 근거: `/private/tmp/nanuk-init-schema-check-jq9r_qd7/report.json` 및 같은 폴더의 사례별 로그. 실행기 `/private/tmp/nanuk-init-schema-check-20261129.py`, 회귀 검사 로그 `/private/tmp/nanuk-init-schema-regression-20261129.log`. 테스트용 실행 폴더는 모두 정리했고 로그·보고서만 남겼다.
+- 순서상 예시 생성에 동의한 뒤 DB 설정 단계에서 취소하거나 실패하면 이미 만든 스키마는 남는다. 현재 순서의 동작이며 전체 init을 되돌리는 처리는 구현하지 않았다. 일반 파일 권한 오류·모든 OS·비대화형 파이프 입력까지 이번 검사로 검증했다고 간주하지 않는다.
+- 다음은 init에서 프론트 주소를 질문하고 FRONTEND_ORIGIN으로 저장하는 단계다. 서버는 이미 이 환경변수를 읽으므로 입력·기본값·검증·저장을 순서대로 진행한다. 기본값은 서버와 같은 http://localhost:5173이다. 기존 .env를 유지하는 정책은 별도로 고려한다.
+
+| 단계 | 에러·상황 | 걸린 시간 | 해결 방법 |
+| --- | --- | --- | --- |
+| 예시 스키마 작성 | users 정의가 없는데 user_id가 users.id를 참조함(코드 리뷰에서 확인) | 미측정 | 첫 예시를 posts의 id·title·content 세 컬럼으로 단순화 |
+| init 실행 순서 | 기존 .env가 있으면 조기 종료되어 뒤에 추가한 기능을 실행할 수 없는 구조 | 미측정 | 스키마 준비를 .env 검사 앞에 배치, 스키마 보존·건너뛰기 분기에는 return을 넣지 않음 |
+| 오류 안내 | 파일 저장까지 try에 들어갔는데 catch 문구가 입력 실패만 설명함 | 미측정 | 스키마 파일 준비 오류로 안내 범위를 맞추고 저장 뒤에만 성공 출력 |
+| 취소 흐름 이해 | Ctrl+C 감지와 대기 중인 질문 취소·정리의 연결이 필요함 | 미측정 | 기존 DB 질문의 SIGINT·AbortController·signal·catch/finally 흐름을 적용하고 실제 PTY로 130 종료 확인 |
+
+
+### 2026-11-29 — 0.7.0 개발: 프론트 주소 입력·저장과 검증
+
+**상태:** 사용자가 작성한 로컬 init 기능의 구현·검증 완료. 공개 npm의 마지막 확인 버전은 0.6.0이며, 이번 기능은 아직 배포하지 않았다. package.json·잠금 파일 버전은 0.6.0을 유지한다.
+
+- src/commands/init.js에서 DB_NAME 검사 뒤에 프론트 주소 질문을 추가했다. 기존 readline과 controller.signal을 사용한다. 답변을 trim하고 빈 값이면 서버와 같은 http://localhost:5173을 사용한다.
+- new URL로 주소를 파싱하고 http: 또는 https: 프로토콜만 허용한다. frontendUrl.origin을 바깥 let frontendOrigin에 다시 대입해 경로·쿼리·해시를 제거하고, envContent의 FRONTEND_ORIGIN으로 저장한다. 새 .env는 기존 wx 저장 흐름을 사용한다.
+- URL 파싱 실패는 ERR_INVALID_URL 안내, 다른 프로토콜은 HTTP/HTTPS 사용 안내와 종료 코드 1로 처리한다. Ctrl+C는 기존 취소 안내와 종료 코드 130으로 끝난다. 실패·취소 뒤에는 비밀번호를 묻지 않으며 .env도 생성하지 않는다. finally에서 readline을 닫는다.
+- 기존 .env는 질문 전에 그대로 보존하므로 새 FRONTEND_ORIGIN을 자동으로 추가하거나 갱신하지 않는다. 서버가 이 값을 읽는 CORS 동작은 기존 구현이며 이번 변경은 init 입력·저장이다.
+- 에이전트가 가상 DB 정보와 빈 비밀번호로 임시 폴더에서 CLI를 실행하고 실제 터미널처럼 질문에 응답했다. 생성한 .env는 설치된 dotenv.parse로 읽어 FRONTEND_ORIGIN과 DB 항목을 함께 확인했다.
+
+| 입력·상황 | 사례 수 | 결과 |
+| --- | --- | --- |
+| 엔터, 공백만 입력 | 2 | http://localhost:5173 저장, 종료 코드 0 |
+| HTTP 주소·다른 포트, HTTPS 주소·다른 포트 | 2 | 지정한 origin 저장, 종료 코드 0 |
+| 앞뒤 공백·경로·쿼리·해시, 마지막 슬래시, 대문자 주소·기본 HTTPS 포트 | 3 | URL의 origin으로 정리해 저장, 종료 코드 0 |
+| not-a-url, 포트 99999 | 2 | 주소 오류 안내, 종료 코드 1, .env 미생성 |
+| ftp://example.com, localhost:5173 | 2 | HTTP/HTTPS 안내, 종료 코드 1, .env 미생성 |
+| 프론트 질문 중 Ctrl+C, 새 스키마 생성 후 같은 질문에서 Ctrl+C | 2 | 취소 안내, 종료 코드 130, .env 미생성, 기존 또는 먼저 만든 스키마 보존 |
+| 기존 .env 있음 | 1 | 질문 생략, 원본 그대로 보존, 종료 코드 0 |
+| 새 스키마 생성과 기본 프론트 주소 입력을 연속 실행 | 1 | 스키마·.env 생성, 종료 코드 0 |
+
+- 위 **15개 모두 통과**. 정상 저장 사례에서는 init을 다시 실행해 두 파일이 그대로 남고 프론트 질문을 다시 하지 않는 것도 확인했다. 모든 사례에서 기존 .gitignore 내용과 .env 제외 규칙을 확인했다.
+- 기존 `npm test`: **150 통과, 실패 0**. 최초 제한 환경에서는 로컬 테스트 서버의 listen이 EPERM으로 막혀 44개 통과·서버 그룹 1개 실패였다. 로컬 포트 실행 권한으로 재실행하자 전체 150개가 통과했다. 제품 코드 문제로 기록하지 않는다. 일회성 PTY 15개는 npm test 개수에 합산하지 않는다.
+- 실제 MySQL 접속·DB 변경이나 브라우저 CORS 검사는 이번에 수행하지 않았다. 검사용 실행 폴더는 모두 삭제했고 보고서·로그만 남겼다. 이 검사는 대화형 입력에 대한 결과이며 비대화형 파이프와 모든 OS 지원을 입증하지 않는다.
+- 근거: `/private/tmp/nanuk-init-frontend-check-ap5xgqws/report.json`과 같은 폴더의 사례별 로그. 실행기: `/private/tmp/nanuk-init-frontend-check-20261129.py`. 전체 통과 로그: `/private/tmp/nanuk-init-frontend-regression-20261129-allowed.log`. 최초 제한 환경 로그: `/private/tmp/nanuk-init-frontend-regression-20261129.log`. 임시 경로의 근거 파일은 추후 시스템 정리로 사라질 수 있다.
+- 이번 요청으로 DEVELOPMENT_LOG와 AGENTS의 현재 상태·다음 단계를 갱신했다. 제품 코드·README·버전은 변경하지 않았고 커밋·push·배포도 하지 않았다. README는 공개 0.6.0 기준을 유지하고 0.7.0 배포 준비 때 새 기능과 함께 갱신한다.
+- 다음은 현재 3000으로 고정된 dev 서버 포트를 API_PORT로 설정할 수 있도록 하는 단계다. main.ts의 dotenv.config 다음에서 기본값 3000과 숫자 변환을 준비하는 작은 단계부터 진행하고, 검증·listen 적용·init 입력 연결은 차례로 진행한다. MySQL의 DB_PORT와는 별도 설정이다.
+
+| 단계 | 에러·상황 | 걸린 시간 | 해결 방법 |
+| --- | --- | --- | --- |
+| 프론트 주소 변수(코드 리뷰) | try 안에서 같은 이름의 const를 다시 선언해 바깥 let을 갱신하지 않는 구조 | 미측정 | const를 빼고 바깥 frontendOrigin에 origin을 재대입하도록 수정 |
+| 주소 검증(에이전트 재현) | localhost:5173은 URL 파싱에서 localhost: 프로토콜로 해석됨 | 미측정 | URL 파싱뿐 아니라 HTTP/HTTPS 프로토콜 검사를 거쳐 안내·종료 코드 1 확인 |
+| 회귀 테스트 실행(에이전트) | 제한 환경에서 테스트 서버 포트 열기가 EPERM으로 거부됨 | 미측정 | 로컬 서버 실행 권한으로 동일 테스트를 재실행해 150개 통과 확인 |
+
+
+### 2026-11-30 — 0.7.0 개발: API 포트 설정과 검증
+
+**상태:** 사용자가 API_PORT 기능을 작성했고 에이전트가 코드 리뷰와 테스트를 수행했다. 로컬 0.7.0 개발 내용이며 아직 npm 배포·버전 변경·GitHub 백업하지 않았다. 공개 npm은 마지막 확인 기준 0.6.0이다.
+
+- src/server/main.ts: dotenv.config 뒤에서 API_PORT를 읽는다. ?.trim()으로 값이 없을 때도 공백 처리를 안전하게 건너뛰고, 빈 값이면 기본값 3000을 선택한 후 Number로 변환한다. 정수 여부와 1~65535 범위를 Nest 앱 생성 전에 검사한다. 실패하면 오류 안내·종료 코드 1·return으로 끝내며, 통과한 port를 app.listen의 첫 인수로 전달한다. 바인딩 주소는 127.0.0.1이다.
+- src/commands/init.js: 프론트 주소 처리 다음에 API 포트 질문을 추가했다. await로 apiPortAnswer를 받고 기존 controller.signal을 전달한다. try 바깥에 선언한 let apiPort에 공백 정리·기본값 3000·숫자 변환 결과를 담고 정수·범위를 검사한 뒤 envContent의 API_PORT로 저장한다. DB_PORT는 MySQL 포트, API_PORT는 Nanuk 서버 포트로 구분한다.
+- init의 오류는 종료 코드 1, 질문 중 Ctrl+C는 취소 안내와 130으로 끝나며 .env를 생성하지 않는다. 기존 .env는 API_PORT 유무와 관계없이 원본 그대로 보존한다. 새 스키마 생성 후 API 포트 질문에서 취소하면 먼저 만든 스키마는 남는다.
+- 에이전트의 **일회성 시나리오 27개 모두 통과**. 실제 저장 파일을 기준으로 실행했고 제품 코드를 수정하지 않았다.
+
+| 범위 | 사례 수 | 확인한 결과 |
+| --- | --- | --- |
+| init 정상 입력 | 6 | 엔터·공백은 3000, 4000 입력, 공백 포함 4100, 경계값 1·65535 저장. 재실행 시 기존 .env 보존 |
+| init 잘못된 입력 | 6 | abc, 3000.5, 3000abc, 0, -1, 65536 거부. 오류 안내·종료 코드 1, 비밀번호 질문 미진입·.env 미생성 |
+| init 취소 | 2 | 기존 스키마가 있을 때와 새 스키마 생성 후 API 포트 질문에서 Ctrl+C. 취소 안내·130, .env 미생성·스키마 보존 |
+| init 기존 .env | 2 | API_PORT가 있는 파일과 없는 파일 모두 내용 보존·질문 생략·종료 코드 0 |
+| dev 잘못된 설정 | 6 | 위 잘못된 값 6종을 .env로 전달. stderr 안내·종료 코드 1, Nest 앱 생성 및 DB 초기화 전에 종료 |
+| 실제 dev 실행 | 5 | init 기본값 3000, .env의 4000, API_PORT 누락 시 3000, 공백 시 3000, 환경변수 4000이 .env의 3000보다 우선. 모두 GET / HTTP 200 |
+
+- 실제 서버 검사는 현재 소스를 임시 경로에 새로 빌드하고 CLI dev 진입점으로 실행했다. 로컬 DB 접속 정보는 자식 프로세스 환경변수로만 전달하고 초기화 SELECT 1 성공을 확인했다. DB 생성·수정·삭제 쿼리는 실행하지 않았다. init 입력 검사는 가상 DB 정보를 사용했다.
+- 서버 5개 실행에서 기본 CORS 허용 헤더도 확인했다. SIGINT를 보내 DB 풀 종료 메시지, 프로세스 종료, 포트 해제와 .env 미변경을 확인했다. 검사 도구가 기록한 서버 종료 값 -2는 SIGINT로 종료됐다는 Python 표현이며, init 질문 취소의 명시적 종료 코드 130과 구분한다.
+- 입력 경계값 1·65535는 init에서 검증·저장만 확인했다. 실제 서버 바인딩은 3000·4000에서 확인했으며 모든 포트의 OS 권한·사용 가능 여부까지 보장하는 검사는 아니다. 포트 충돌 안내는 아직 구현·검증하지 않았다.
+- 기존 `npm test`: **150 통과, 실패 0**. 위 일회성 27개를 이 집계에 합산하지 않는다. 테스트용 서버·임시 빌드·입력 폴더는 모두 정리했고 소스 파일과 사용자의 원래 .env가 그대로임을 확인했다.
+- 근거: `/private/tmp/nanuk-api-port-check-4flukzyq/report.json` 및 같은 폴더의 사례별 로그·build.log. 실행기: `/private/tmp/nanuk-api-port-check-20261130.py`. 기존 자동 테스트 로그: `/private/tmp/nanuk-api-port-regression-20261130.log`. 임시 경로의 근거는 시스템 정리로 사라질 수 있다.
+- 이번 기록 요청에서는 DEVELOPMENT_LOG와 AGENTS의 현재 상태·다음 단계를 갱신했다. 문서 변경만으로 테스트를 다시 실행하지 않았다. README는 공개 0.6.0 기준을 유지하며 0.7.0 배포 준비 때 새 기능·버전·설치 안내를 함께 맞춘다.
+- 다음 단계는 실제 서버 실행 주소 안내다. main.ts에서 await app.listen이 성공한 직후, 같은 try 안에서 port를 포함한 주소를 출력하도록 진행한다. API 목록 안내·포트 사용 중 오류 안내는 이후 단계다.
+
+| 단계 | 에러·상황 | 걸린 시간 | 해결 방법 |
+| --- | --- | --- | --- |
+| 포트 값 준비(코드 리뷰) | 기본값 처리만 저장되거나 Number 변환이 빠져 입력값이 문자열로 남음 | 미측정 | 공백 제거·기본값 선택 전체를 Number로 감싸도록 수정 |
+| 정수 검사(코드 리뷰) | Number.isInteger 앞의 !가 빠져 정상 정수일 때 오류 처리하는 조건 | 미측정 | 정수가 아닐 때 실패하도록 ! 추가 |
+| 범위 검사(코드 리뷰) | 첫 조건이 port > 1이어서 정상 포트도 거부하는 조건 | 미측정 | port < 1 또는 port > 65535로 수정 |
+| 설정 전달(단계별 구현) | 검사한 값을 선언한 뒤에도 listen의 3000 고정값이나 envContent 저장 연결이 남아 있음 | 미측정 | listen에 port 전달, envContent에 API_PORT와 apiPort 연결 |
+
+
+### 2026-11-30 — 0.7.0 개발: API 목록 출력·포트 충돌 안내와 검증
+
+**상태:** 사용자가 구현하고 에이전트가 리뷰·테스트했다. 로컬 0.7.0 개발 기능이며 아직 npm에 배포하지 않았다. package.json·잠금 파일 버전은 0.6.0을 유지한다.
+
+- main.ts의 await app.listen 다음에 실제 port가 포함된 서버 실행 주소를 출력한다. 성공한 뒤에만 출력하므로 포트 충돌 시 성공 안내가 나오지 않는다.
+- SchemaService에 getTables 메서드를 추가해 this.tables를 반환한다. main.ts에서 SchemaService를 import하고 app.get(SchemaService)로 Nest가 관리하는 객체를 가져온 뒤 getTables()의 결과를 tables에 담는다. listen이 완료된 시점에는 onModuleInit에서 스키마를 읽어 둔 상태다.
+- for...of로 테이블마다 GET /테이블명과 POST /테이블명을 출력한다. table.columns.some으로 type이 auto인 컬럼의 존재 여부를 확인한 뒤, 있을 때만 PATCH /테이블명/:id와 DELETE /테이블명/:id를 안내한다. :id는 실제 행 번호를 넣는 자리이며 출력 시 데이터를 조회해 채우는 값이 아니다.
+- catch에서 err instanceof Error, code 속성 존재, EADDRINUSE 일치 순서로 확인한다. 실제 포트 번호와 실행 중인 서버 종료 또는 API_PORT 변경을 안내하고, 공통 app.close와 종료 코드 1을 유지한다. 기존 프로세스를 자동으로 종료하거나 다른 포트로 바꾸는 동작은 없다.
+- 에이전트가 현재 소스를 임시 경로에 새로 빌드하고 CLI dev로 실제 실행한 **4개 시나리오 모두 통과**:
+
+| 시나리오 | 확인 결과 |
+| --- | --- |
+| auto 있음 | record_id auto인 records에서 GET·POST·PATCH·DELETE 출력. auto 컬럼 이름이 id가 아니어도 URL 안내는 /:id로 일치 |
+| auto 없음 | labels에서 GET·POST만 출력, PATCH·DELETE 없음 |
+| 여러 테이블 혼합 | users·labels·records 순서대로 각각의 조건에 맞게 출력. 실행 주소는 한 번만 나오며 API 목록보다 앞에 표시. /::id 오타 없음 |
+| 실제 포트 충돌 | 테스트용 첫 서버가 점유한 포트로 두 번째 서버 실행. 실제 번호를 넣은 한국어 안내가 stderr에 출력되고 종료 코드 1. 두 번째 서버의 성공 주소·API 목록은 출력되지 않으며 DB 풀 정리 완료 |
+
+- 정상 실행은 모두 GET /의 HTTP 200과 Nanuk 서버 실행 중 응답을 확인했다. 포트 충돌 뒤에도 첫 서버가 같은 프로세스로 살아 있고 HTTP 200으로 응답하며, 그 서버의 풀 종료 메시지가 아직 나오지 않았음을 확인했다. 첫 서버도 검증용으로 직접 시작한 프로세스였으며 보존 확인 후 테스트 종료 시 정리했다. 사용자의 실행 중인 프로세스는 종료하지 않았다.
+- 마지막 정리에서 모든 테스트 프로세스 종료·포트 해제와 임시 실행 폴더 삭제를 확인했다. 실행 중 .env·스키마 내용이 유지됐으며 저장소의 원본 소스와 .env도 변경되지 않았다. 로컬 MySQL에는 초기화 SELECT 1만 실행했고 DB 데이터 변경이나 CRUD 호출은 하지 않았다. 출력할 스키마의 실제 테이블을 DB에 만들지 않았으므로 이번 검사는 처음 설치하는 전체 흐름 검증과 구분한다.
+- 기존 `npm test`: **150 통과, 실패 0**. 위 일회성 실행 4개는 npm test 개수에 합산하지 않는다. 제품 코드나 저장소 자동 테스트 파일을 에이전트가 수정하지 않았다.
+- 근거: `/private/tmp/nanuk-api-list-conflict-czun9k4p/report.json`, 같은 폴더의 각 실행 stdout·stderr 로그와 build.log. 실행기: `/private/tmp/nanuk-api-list-conflict-check-20261130.py`. 기존 자동 테스트 로그: `/private/tmp/nanuk-api-list-conflict-regression-20261130.log`. 임시 근거 파일은 시스템 정리로 사라질 수 있다.
+- 이번 요청에서는 DEVELOPMENT_LOG·AGENTS의 현재 상태와 다음 단계를 갱신했다. 문서 변경만으로 테스트를 반복하지 않았다. 커밋·push·npm 배포·버전 변경은 하지 않았다. README는 현재 공개 0.6.0 기준이며 다음 배포 준비 단계에서 0.7.0 내용으로 맞춘다.
+- 다음은 별도 빈 폴더에서 init → preview → create-db → create-table → doctor → dev → 예시 posts API 호출을 이어서 검사하는 단계다. 검증용 DB·포트를 사용하고 설정 파일·실행 주소·응답이 이어지는지 확인한다. 이후 README 정리, 버전·잠금 파일 변경, pack·독립 설치 검증을 거쳐 배포를 준비한다. 이 전체 흐름과 0.7.0 패키지 설치 검사는 아직 수행하지 않았다.
+
+| 단계 | 에러·상황 | 걸린 시간 | 해결 방법 |
+| --- | --- | --- | --- |
+| Nest 서비스 접근(학습 질문) | app.get에 전달하는 클래스와 반환받은 서비스 객체의 역할이 헷갈림 | 미측정 | providers에 등록된 객체를 Nest가 관리하며 app.get(SchemaService)로 이미 초기화된 객체를 가져오는 흐름 설명 |
+| 반복문 출력(코드 리뷰) | console.log 대신 return을 넣어 첫 테이블에서 bootstrap을 끝내는 구조 | 미측정 | 문자열을 console.log에 전달해 모든 테이블을 순회하도록 수정 |
+| auto 여부 확인(학습 질문) | some 사용 방식이 익숙하지 않음 | 미측정 | 항목별 조건 중 하나라도 참이면 true라는 예시를 보고 column.type 비교 결과를 반환 |
+| 경로 표시(학습 질문·코드 리뷰) | :id 값을 어디서 꺼내는지 혼동하고 /::id로 콜론을 두 번 작성 | 미측정 | :id는 자리 표시 문자열이라는 점을 설명하고 두 출력 모두 /:id로 수정 |
+
+
+### 2026-11-30 — 0.7.0 개발: 빈 폴더 전체 흐름 검증과 README 정리
+
+**상태:** 사용자가 요청한 실제 흐름을 에이전트가 실행했고 **14개 확인 항목 모두 통과**했다. 이번 요청에서는 남아 있는 보고서·로그와 현재 구현을 대조해 결과를 기록하고 README·AGENTS를 갱신했다. 로컬 개발 소스의 검사이며 0.7.0 npm 설치본 검사가 아니다. package.json·잠금 파일은 0.6.0을 유지하고, 버전 변경·pack·커밋·push·npm 배포는 하지 않았다.
+
+#### 검증 방법과 결과
+
+- 현재 CLI·src를 임시 패키지 폴더로 복사하고 설치된 의존성을 사용해 별도 빌드했다. 사용자 소스·원본 dist를 덮어쓰지 않았다.
+- 실제 작업 폴더는 파일이 없는 상태에서 시작했다. init에 로컬 MySQL 접속 정보를 입력하되 비밀번호는 보고서에 남기지 않았으며 로그는 마스킹했다. 실행 프로세스의 기존 DB_*·API_PORT·FRONTEND_ORIGIN 등을 제거해 후속 명령이 새 .env의 값으로 동작하는지 확인했다.
+- 테스트 전용 DB `nanuk_e2e_20261130_74097a686a73`이 없음을 먼저 확인하고 사용했다. API 포트는 4000, 프론트 주소는 http://localhost:5174다.
+
+| 확인 항목 | 결과 |
+| --- | --- |
+| 1. 빈 폴더 시작 | 기존 설정·스키마 없는 상태 확인 |
+| 2. 현재 소스 별도 빌드 | 성공, 원본 제품 파일 변경 없음 |
+| 3. init | y로 예시 posts 스키마 생성. .gitignore·.env 생성, 입력한 접속 정보·FRONTEND_ORIGIN·API_PORT 저장과 비밀번호 재읽기 일치, 종료 0 |
+| 4. preview | 예시 스키마와 일치하는 CREATE TABLE SQL 출력, 종료 0 |
+| 5. create-db | y 승인 후 실제 새 DB 생성. utf8mb4 / utf8mb4_unicode_ci 조회 확인, 종료 0 |
+| 6. create-table | y 승인 후 posts 생성. id의 INT·자동 증가·기본키, title의 VARCHAR(100)·NOT NULL, content의 TEXT·NULL 허용 확인, 종료 0 |
+| 7. doctor | init이 만든 .env로 DB 연결 성공, 종료 0 |
+| 8. dev | 127.0.0.1:4000에서 시작, 실행 주소와 posts의 GET·POST·PATCH·DELETE 안내. GET / 응답 200 |
+| 9. 초기 목록 | GET /posts → 200, 빈 배열 |
+| 10. 저장한 프론트 주소 적용 | http://localhost:5174의 POST 사전 요청 → 204, 허용 Origin·메서드·헤더 확인 |
+| 11. 글 작성 | POST /posts → 201, { id: 1 }. 한글 제목·본문과 이모지 포함 |
+| 12. 저장·조회 일치 | GET /posts → 200, 작성한 행 1개. 직접 MySQL SELECT 결과와 한글·이모지까지 일치 |
+| 13. init 재실행 | 질문 없이 종료 0, .env·schema.nanuk·.gitignore 내용 그대로 보존 |
+| 14. Ctrl+C 종료 | DB 풀 종료 안내, 서버 종료와 API 포트 해제 확인. Python subprocess의 -2는 SIGINT 종료이며 셸의 130에 해당 |
+
+- 마지막 정리에서 테스트 DB 삭제 후 부재를 재확인했다. 테스트 서버 종료·포트 해제·임시 빌드/작업 폴더 삭제도 완료했다. 사용자의 기존 DB 데이터는 변경하지 않았고 원본 .env와 제품 소스의 해시가 유지됨을 확인했다.
+- CORS는 실제 HTTP 사전 요청과 헤더를 확인한 결과다. 이번에 브라우저나 React 화면을 다시 테스트한 것은 아니다. PATCH·DELETE 재검증도 이번 전체 흐름 범위에는 포함하지 않았다.
+- 14개는 한 번의 전체 흐름 안에서 확인한 항목 수이며 npm test 집계에 더하지 않는다. 직전 API 목록·포트 충돌 작업에서 기존 자동 테스트 150개를 통과했고, 이번 문서 정리만으로 자동 테스트·DB 검사를 반복하지 않았다.
+- 새 실패나 사용자 학습 장애물은 관찰되지 않았다. 소요 시간은 미측정이다.
+- 근거: `/private/tmp/nanuk-first-use-cxnitcmj/report.json`과 같은 폴더의 init·preview·create-db·create-table·doctor·dev·재실행·빌드 로그. 실행기: `/private/tmp/nanuk-first-use-check-20261130.py`. 임시 근거 파일은 시스템 정리로 사라질 수 있다.
+
+#### README 반영
+
+- 0.7.0 기준 초기 설정 질문과 기본값, 예시 스키마 선택 생성, 생성되는 세 파일을 설명했다. 빠른 시작을 init → 스키마/SQL 확인 → DB·테이블 생성/doctor → dev 순서로 맞췄다.
+- API_PORT와 DB_PORT의 차이, 프론트 주소 검사·Origin 저장, dev의 실제 실행 주소·auto 유무에 따른 API 목록, 포트 충돌 안내와 종료 코드를 반영했다.
+- 기존 .env·스키마 보존, 기존 .env에 새 값을 자동 추가하지 않는 동작, 건너뛰기·취소 후 이미 만든 파일이 남는 동작을 명시했다.
+- 오래된 “init은 스키마/FRONTEND_ORIGIN을 만들지 않는다”, “API는 3000으로 고정” 설명을 제거했다. 기존 CRUD·외래키·제한 설명은 유지했다.
+- 공개·로컬 상태가 섞이지 않도록 도입부 한 곳에 배포 준비 상태와 0.7.0 설치 명령의 사용 시점을 명시했다. 최종 배포용 pack 전에 이 안내를 정식 0.7.0 사용법 문구로 바꾸고, tgz의 README와 공개 후 npm README를 확인하도록 AGENTS에 다음 작업을 기록했다.
+
+- 문서 검증: 코드 블록 19개의 구분, bash 예시 11개의 구문, JavaScript 1개와 JSON 1개의 구문, 내부 링크 10개와 LICENSE 경로를 확인했다. README의 스키마 예시 2개를 실제 CLI preview로 실행했고, init 템플릿과 빠른 시작 예시의 일치 및 외래키 SQL 예시의 출력 일치를 확인했다. 오래된 0.6.0 설치 명령·고정 포트·미지원 설명이 남지 않았는지 검사했다. 근거: `/private/tmp/nanuk-readme-check-070-20261130.json`, 실행기: `/private/tmp/nanuk-readme-check-070-20261130.py`.
+
+**다음:** 버전·잠금 파일을 0.7.0으로 맞추고 최종 README를 포함해 pack한 뒤 독립 설치 검증. npm 배포는 사용자 진행 후 공개 반영을 확인한다.
+
+
+### 2026-11-30 — 0.7.0 패키지 설치 검증 완료
+
+**상태:** 사용자가 요청한 설치 검증을 에이전트가 수행했다. **독립 설치 검증 25개 확인 항목, 기존 자동 테스트 150개 모두 통과**했다. npm 공개 배포·Git 커밋·push는 수행하지 않았다.
+
+#### 배포 파일과 설치 조건
+
+- 사용자 package.json은 0.7.0, 잠금 파일 최상위도 0.7.0이었지만 packages[""].version은 0.6.0으로 남아 있었다. 에이전트가 루트 버전을 맞췄으며 의존성 잠금 항목은 변경하지 않았다.
+- README는 앞선 요청으로 정식 0.7.0 사용법 문구로 확정했다. npm pack에서 prepack → npm run build → tsc가 성공했고, 최신 README·CLI·src·dist·LICENSE·이미지를 포함한 27개 파일로 nanuk-cli-0.7.0.tgz를 다시 생성했다.
+- tgz 내부 모든 파일이 현재 제품 파일과 같고 README가 정확히 일치함을 확인했다. .env·node_modules·.git·다른 tgz는 포함되지 않았다. bin의 실행 권한과 package.json의 버전·명령 매핑도 확인했다.
+- 별도 빈 폴더에서 `npm install --omit=dev --no-audit --no-fund <tgz>`로 118개 패키지를 새 캐시에 받아 설치했다. 설치한 Nanuk은 원본 소스 링크가 아니며, TypeScript 없이 포함된 dist로 실행했다. tgz의 모든 파일과 설치된 파일의 바이트 일치도 확인했다.
+- 환경: macOS arm64, Node 22.19.0, npm 10.9.3. 이번 설치에서 해석된 직접 의존성은 Nest common/core/platform-express 12.6.3, @inquirer/password 5.3.1, dotenv 18.0.10, mysql2 3.24.6, reflect-metadata 0.2.2, rxjs 7.8.2다. 전체 설치 잠금 파일은 검증 폴더에 근거로 보관한다. 모든 지원 Node 버전·OS를 이번에 다시 검사한 것은 아니다.
+
+#### 설치본 실행 결과
+
+| 범위 | 확인 결과 |
+| --- | --- |
+| 설치·명령 | 빈 폴더와 별도 설치본 확인. 설치된 bin의 --help·명령어 생략은 0, 잘못된 명령은 1. npm exec도 로컬 설치 명령을 찾아 도움말 출력 |
+| init 기본값 | 스키마 생성 n으로 건너뛰기, 프론트 localhost:5173·API 포트 3000 저장 |
+| init 오류·취소 | API 포트 65536 거부·종료 1, 스키마 질문 Ctrl+C 안내·종료 130. 새 .env 생성 없음 |
+| dev 입력 오류 | API_PORT에 문자를 전달하면 서버 시작 전 오류 안내·종료 1 |
+| init 실제 설정 | 예시 생성 y, 로컬 MySQL 접속 정보, 테스트 전용 DB 이름, 프론트 localhost:5174·API 포트 4000 저장. 비밀번호 재읽기 일치 |
+| preview·생성·doctor | 저장한 스키마 SQL 일치. 실제 utf8mb4 / utf8mb4_unicode_ci DB와 posts 테이블 생성, 컬럼 구조 확인, doctor 연결 성공. 각 명령 종료 0 |
+| 서버·API 안내 | 저장된 설정만으로 127.0.0.1:4000에서 실행. 주소와 posts의 GET·POST·PATCH·DELETE 출력, GET / 응답 200 |
+| 실제 CRUD | 초기 목록 [], POST 201와 id, GET 200과 한글·이모지 데이터. PATCH 200 후 DB 값 변경, DELETE 200 후 실제 행 삭제 및 목록 [] 확인 |
+| 오류 시 데이터 | 삭제한 행에 재DELETE하면 404. title:null 작성은 400이며 DB에 저장되지 않음 |
+| CORS | 저장한 http://localhost:5174에 GET 응답 헤더 적용. POST 사전 요청 204와 허용 Origin·메서드 확인. 실제 브라우저 재검증은 아님 |
+| 포트 충돌 | 같은 포트에 두 번째 설치본 실행 → 실제 포트 안내·종료 1·풀 정리, 거짓 성공 출력 없음. 첫 서버는 그대로 HTTP 200 응답 유지 |
+| 재실행·종료 | init 재실행 시 .env·스키마·.gitignore 보존. SIGINT로 서버·풀 종료와 포트 해제 확인 |
+
+- 위 표는 실행 보고서의 25개 확인 항목을 묶은 것이다. 실제 DB를 사용하는 일회성 검사이며 npm test의 150개 집계에 합산하지 않는다.
+- 기존 `npm test`는 새로 실행하여 150 통과, 실패·취소·건너뜀 0을 확인했다.
+- 테스트용 DB `nanuk_pkg070_20261130_65abded0ad31`은 검증 전에 없는 이름임을 확인했다. 마지막에 삭제하고 부재를 재확인했다. 테스트 서버·포트·비밀번호를 포함한 작업 폴더를 정리했고, 사용자의 원본 .env·제품 소스는 해시가 유지됐다. 기존 DB 데이터·서버는 변경하지 않았다.
+- 새 제품 오류는 발견되지 않았다. 소요 시간은 미측정이다.
+
+| 단계 | 에러·상황 | 걸린 시간 | 해결 방법 |
+| --- | --- | --- | --- |
+| 배포 메타데이터(에이전트 확인) | package.json·잠금 파일 최상위는 0.7.0인데 잠금 파일의 루트 패키지 버전이 0.6.0 | 미측정 | packages[""].version도 0.7.0으로 맞추고 의존성 잠금 항목 유지 확인 후 pack |
+
+- 배포 파일: `nanuk-cli-0.7.0.tgz` (1,610,192바이트, 27개 파일).
+- 무결성: `sha512-VqW6K9hhLdFne58sqi1M/amd6QvZXS8w2wNsYqKkXAFRY9YEvI9T1U5bKiVizFoUAxxUW8UUEXUYgkD81jlUPQ==`.
+- 근거: `/private/tmp/nanuk-release-070-2wj03j85/installed-flow-report.json`, 같은 폴더의 설치·명령·init·DB 생성·dev 로그와 설치본 package-lock.json. 실행기: `/private/tmp/nanuk-installed-flow-070-20261130.py`. pack 목록: `/private/tmp/nanuk-pack-070-20261130.json`. 자동 테스트 로그: `/private/tmp/nanuk-release-070-regression-20261130.log`. 임시 근거 파일은 시스템 정리로 사라질 수 있다.
+- README는 pack 이후 변경하지 않았다. 이후 변경한 AGENTS·DEVELOPMENT_LOG는 배포 파일 목록에 포함되지 않는다.
+
+**다음:** Nanuk 폴더에서 `npm publish ./nanuk-cli-0.7.0.tgz`로 검증한 파일을 배포한다. 공개 version·latest·README·설치를 확인한 뒤 기록과 GitHub 백업을 갱신한다.
+
+
+### 2026-11-30 — 0.7.0 공개 확인과 GitHub 백업
+
+- 사용자 요청: 현재 변경을 GitHub에 백업하고 이후 작업 계획을 정리한다.
+- npm 조회 결과 version=0.7.0, latest=0.7.0이다. 공개 dist.integrity가 앞서 25개 설치 검사를 통과한 nanuk-cli-0.7.0.tgz의 SHA-512와 일치한다. 공개 README도 현재 정식 0.7.0 사용법과 일치한다. 이미 공개된 상태를 확인한 것이며 에이전트가 이번에 npm publish를 실행하지는 않았다.
+- 검증된 tgz 안의 제품 파일·README와 현재 저장 파일이 그대로 일치함을 재확인했다. 앞선 자동 테스트 150개·독립 설치 검사 25개 이후 제품 변경이 없으므로 같은 테스트를 반복하지 않았다. 공개본 새 설치 검사는 별도로 수행하지 않았다.
+- GitHub 원격은 https://github.com/jaeseong09/Nanuk, 브랜치는 main이다. fetch 후 작업 전 HEAD와 origin/main 차이가 0/0임을 확인했다. 커밋 대상은 src/commands/init.js, src/server/main.ts, src/server/schema.service.ts, package.json, package-lock.json, README.md, AGENTS.md, DEVELOPMENT_LOG.md의 8개 파일이다.
+- .env·node_modules·dist·tgz는 .gitignore에서 제외되며 Git 추적 목록에도 없음을 확인했다. 이 기록을 포함한 0.7.0 백업 커밋을 main에 반영하고 원격 커밋과 로컬 HEAD 일치 여부로 완료를 확인한다. 최종 커밋 해시는 Git 이력에서 확인한다.
+- 공개 확인 근거: `/private/tmp/nanuk-public-070-verification-20261130.json`, dist·README 조회 결과는 같은 날짜의 `/private/tmp/nanuk-public-070-dist-20261130.json`, `/private/tmp/nanuk-public-070-readme-20261130.json`에 있다. 임시 근거 파일은 시스템 정리로 사라질 수 있다.
+- 이후 계획은 AGENTS 7번에 **제안**으로 정리했다. 우선 프론트 SDK·TypeScript 타입 생성, 이어서 프론트 주소 설정, DB/스키마 진단과 자동 검증을 보강한다. 1.0은 문서만 보고 처음 설치부터 React CRUD까지 진행 가능한 안정적인 로컬 개발 도구를 기준으로 제안했으며, 아직 새 기능을 구현하거나 세부 명령 문법을 확정하지 않았다.

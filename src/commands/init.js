@@ -34,6 +34,17 @@ function encodePassword(password) {
 export default async function init() {
   const gitignoreContent = `.env\n`;
 
+  const schemaContent = `table posts {
+  id auto
+  title varchar(100) NOT NULL
+  content text
+}
+  `;
+
+  const schemaPath = process.cwd() + "/schema.nanuk";
+
+  const schemaExists = existsSync(schemaPath);
+
   console.log("초기 설정을 시작합니다.");
 
   // 1. 비밀번호가 들어갈 .env를 Git 제외 목록에 등록한다.
@@ -74,8 +85,47 @@ export default async function init() {
     }
   }
 
-  // 2. 기존 설정은 덮어쓰지 않고 질문 전에 종료한다.
+  if (schemaExists) {
+    console.log("schema.nanuk이 이미 있어 기존 내용을 유지합니다.");
+  } else {
+    const schemaRl = readline.createInterface({ input, output });
+    const controller = new AbortController();
+    let cancelled = false;
+
+    schemaRl.on("SIGINT", () => {
+      cancelled = true;
+      process.exitCode = 130;
+      controller.abort();
+    });
+    try {
+      const schemaAnswer = await schemaRl.question(
+        "예시 schema.nanuk 파일을 만들까요? (y/N):",
+        { signal: controller.signal },
+      );
+
+      if (schemaAnswer.trim().toLowerCase() === "y") {
+        writeFileSync(schemaPath, schemaContent, { flag: "wx" });
+        console.log("예시 schema.nanuk 파일을 생성했습니다.");
+      } else {
+        console.log("예시 스키마 생성을 건너뜁니다.");
+      }
+    } catch (err) {
+      if (cancelled) {
+        console.log(
+          "예시 스키마 설정을 취소했습니다. 스키마 파일은 생성하지 않았습니다.",
+        );
+        return;
+      }
+      console.error("예시 schema.nanuk 파일 준비 중 오류가 발생했습니다.");
+      process.exitCode = 1;
+      return;
+    } finally {
+      schemaRl.close();
+    }
+  }
+
   if (existsSync(process.cwd() + "/.env")) {
+    // 2. 기존 설정은 덮어쓰지 않고 질문 전에 종료한다.
     console.log(
       ".env가 이미 있어 기존 설정을 유지합니다.\n설정을 확인하려면 nanuk doctor를 실행해 주세요.",
     );
@@ -92,6 +142,8 @@ export default async function init() {
   let dbPort;
   let dbUser;
   let dbName;
+  let frontendOrigin;
+  let apiPort;
 
   // Ctrl+C → 대기 중인 question 취소 → 아래 catch에서 안내한다.
   rl.on("SIGINT", () => {
@@ -159,7 +211,54 @@ export default async function init() {
       return;
     }
 
+    const frontendOriginAnswer = await rl.question(
+      "프론트엔드 주소를 입력해 주세요 (기본값: http://localhost:5173):",
+      { signal: controller.signal },
+    );
+
+    frontendOrigin = frontendOriginAnswer.trim() || "http://localhost:5173";
+
+    const frontendUrl = new URL(frontendOrigin);
+
+    if (frontendUrl.protocol !== "http:" && frontendUrl.protocol !== "https:") {
+      console.error("프론트엔드 주소는 http:// 또는 https://를 사용해 주세요.");
+      process.exitCode = 1;
+      return;
+    }
+
+    frontendOrigin = frontendUrl.origin;
+
+    const apiPortAnswer = await rl.question(
+      "Nanuk API 포트를 입력해 주세요 (기본값: 3000):",
+      {
+        signal: controller.signal,
+      },
+    );
+
+    apiPort = Number(apiPortAnswer.trim() || 3000);
+
+    if (!Number.isInteger(apiPort)) {
+      console.error(
+        `API_PORT는 정수여야 합니다. 문자나 소수 없이 입력해 주세요. 예: 3000`,
+      );
+      process.exitCode = 1;
+      return;
+    }
+
+    if (apiPort < 1 || apiPort > 65535) {
+      console.error(`API_PORT는 1~65535 사이의 정수로 입력해 주세요. 예: 3000`);
+      process.exitCode = 1;
+      return;
+    }
   } catch (err) {
+    if (err.code === "ERR_INVALID_URL") {
+      console.error(
+        "프론트엔드 주소가 올바르지 않습니다. 예: http://localhost:5173",
+      );
+      process.exitCode = 1;
+      return;
+    }
+
     if (cancelled) {
       console.log("초기 설정을 취소했습니다. .env 파일은 생성하지 않았습니다.");
       return;
@@ -207,6 +306,8 @@ DB_PORT=${dbPort}
 DB_USER=${dbUser}
 DB_PASSWORD=${passwordForEnv}
 DB_NAME=${dbName}
+FRONTEND_ORIGIN=${frontendOrigin}
+API_PORT=${apiPort}
 `;
 
   // 파일에 쓰기 직전에도 전체 설정을 다시 읽어 비밀번호가 그대로인지 확인한다.

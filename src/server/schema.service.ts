@@ -43,4 +43,8 @@ export class SchemaService {
     });
     return table;
   }
+
+  getTables() {
+    return this.tables;
+  }
 }
