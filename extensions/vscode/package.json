@@ -1,0 +1,59 @@
+{
+  "name": "nanuk-vscode",
+  "version": "0.1.0",
+  "description": "Nanuk 스키마 파일의 문법 강조와 파일 아이콘을 제공합니다.",
+  "displayName": "Nanuk",
+  "icon": "icons/nanuk-file.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jaeseong09/Nanuk.git",
+    "directory": "extensions/vscode"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "license": "ISC",
+  "publisher": "jaeseong09",
+  "contributes": {
+    "languages": [
+      {
+        "id": "nanuk",
+        "aliases": [
+          "Nanuk"
+        ],
+        "extensions": [
+          ".nanuk"
+        ],
+        "icon": {
+          "light": "./icons/nanuk-file.png",
+          "dark": "./icons/nanuk-file.png"
+        }
+      }
+    ],
+    "grammars": [
+      {
+        "language": "nanuk",
+        "scopeName": "source.nanuk",
+        "path": "./syntaxes/nanuk.tmLanguage.json"
+      }
+    ]
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "type": "commonjs",
+  "devDependencies": {
+    "@vscode/vsce": "^4.1.1"
+  },
+  "files": [
+    "package.json",
+    "README.md",
+    "LICENSE",
+    "syntaxes/nanuk.tmLanguage.json",
+    "icons/nanuk-file.png"
+  ]
+}

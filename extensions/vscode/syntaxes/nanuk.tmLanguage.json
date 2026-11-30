@@ -1,0 +1,44 @@
+{
+  "scopeName": "source.nanuk",
+  "patterns": [
+    {
+      "match": "^\\s*(table)\\s+(\\S+)\\s+(\\{)\\s*$",
+      "captures": {
+        "1": { "name": "keyword.declaration.nanuk" },
+        "2": { "name": "entity.name.type.table.nanuk" },
+        "3": { "name": "punctuation.section.block.begin.nanuk" }
+      }
+    },
+    {
+      "match": "^\\s*(\\S+)(?=\\s+(?:auto|int|text|varchar\\([0-9]+\\))(?:\\s|$))",
+      "captures": {
+        "1": { "name": "variable.other.property.nanuk" }
+      }
+    },
+    {
+      "match": "(?i)\\b(ref)\\s+([^\\s.]+)(\\.)([^\\s.]+)(?=\\s|$)",
+      "captures": {
+        "1": { "name": "keyword.other.reference.nanuk" },
+        "2": { "name": "entity.name.type.table.nanuk" },
+        "3": { "name": "punctuation.accessor.nanuk" },
+        "4": { "name": "variable.other.property.nanuk" }
+      }
+    },
+    {
+      "name": "support.type.primitive.nanuk",
+      "match": "\\b(auto|int|text|varchar)\\b"
+    },
+    {
+      "name": "keyword.other.nanuk",
+      "match": "(?i)\\b(NOT\\s+NULL|ref)\\b"
+    },
+    {
+      "name": "constant.numeric.integer.nanuk",
+      "match": "\\b[0-9]+\\b"
+    },
+    {
+      "name": "punctuation.section.block.end.nanuk",
+      "match": "^\\s*\\}\\s*$"
+    }
+  ]
+}

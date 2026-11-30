@@ -20,6 +20,8 @@ React 화면을 만들다가 DB 연결과 서버 설정에서 막혔다면 Nanuk
 
 [npm](https://www.npmjs.com/package/nanuk-cli) · [GitHub](https://github.com/jaeseong09/Nanuk) · [문제 제보](https://github.com/jaeseong09/Nanuk/issues)
 
+VS Code에서는 [Nanuk 확장](https://marketplace.visualstudio.com/items?itemName=jaeseong09.nanuk-vscode)을 설치하면 `.nanuk` 파일의 문법 강조와 곰 아이콘을 사용할 수 있습니다. 확장 검색창에 `@id:jaeseong09.nanuk-vscode`를 입력해 찾을 수도 있습니다.
+
 [빠른 시작](#빠른-시작) · [API 사용법](#api-사용법) · [React와 CORS](#react와-cors) · [스키마 문법](#스키마-문법) · [문제 해결](#문제-해결) · [개발에 참여하기](#개발에-참여하기)
 
 ## 빠른 시작
