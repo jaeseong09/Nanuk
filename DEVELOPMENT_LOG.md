@@ -6,8 +6,8 @@
 - **재생성 구현:** 기존 파일은 확인 질문에서 y를 입력해야 교체한다. 일반 취소·질문 중 Ctrl+C·스키마 오류에서는 기존 파일을 보존한다. 자동 덮어쓰기나 프론트 파일 동기화는 하지 않는다.
 - **검증 구분:** 12월 2일 버전·README 정리 후 현재 0.8.0 소스로 전체 자동 테스트 162개를 다시 실행해 모두 통과했다. 앞서 재생성 기능의 SDK 테스트 12개와 별도 PTY 7개도 통과했다. 실제 MySQL·생성 SDK·React·Chrome 전체 흐름 16개 확인 항목은 별도 실행 결과이며 npm test 집계에 합산하지 않는다.
 - **사용자 확인:** 12월 2일 생성 파일을 기존 React 게시판에서 사용해 확인을 마쳤다고 보고했다. 목록 조회 성공은 명시적으로 확인했고, 추가 React 실습은 필요하지 않다는 의사를 반영해 종료했다. 이를 에이전트의 세부 CRUD·CORS 검사 결과와 구분한다.
-- **배포 상태:** 사용자가 npm 배포를 완료했고 12월 2일 에이전트가 공개 레지스트리의 version·latest 모두 0.8.0임을 확인했다. 공개 tgz가 앞서 독립 설치 검증 33개를 통과한 30개 파일의 로컬 tgz와 바이트 단위로 일치하며 SHA-512 무결성도 일치한다. package.json·잠금 파일 루트 두 곳도 0.8.0이다. 이번 0.8.0 변경의 GitHub 백업은 아직 진행하지 않았다. VS Code 확장 0.1.0은 CLI와 별도로 공개했다.
-- **공개 README 확인 완료:** npm 레지스트리 README와 공개 tgz의 README가 로컬 정식 0.8.0 README와 일치한다. 배포 전 설치본과의 일치도 확인했다. 기존 0.7.0 검증 이력은 과거 기록으로 유지한다. 다음은 0.8.0 변경과 개발 기록의 GitHub 백업이다. 공개 패키지의 동일성을 확인한 것이며 공개본을 다시 설치해 전체 검사를 재실행한 것은 아니다.
+- **배포 상태:** 사용자가 npm 배포를 완료했고 12월 2일 에이전트가 공개 레지스트리의 version·latest 모두 0.8.0임을 확인했다. 공개 tgz가 앞서 독립 설치 검증 33개를 통과한 30개 파일의 로컬 tgz와 바이트 단위로 일치하며 SHA-512 무결성도 일치한다. package.json·잠금 파일 루트 두 곳도 0.8.0이다. 0.8.0 소스·테스트·README·개발 기록을 GitHub main에 백업했다(31f0338). VS Code 확장 0.1.0은 CLI와 별도로 공개했다.
+- **공개 README 확인 완료:** npm 레지스트리 README와 공개 tgz의 README가 로컬 정식 0.8.0 README와 일치한다. 배포 전 설치본과의 일치도 확인했다. 기존 0.7.0 검증 이력은 과거 기록으로 유지한다. 0.8.0 변경과 개발 기록의 GitHub 백업도 완료했다. 공개 패키지의 동일성을 확인한 것이며 공개본을 다시 설치해 전체 검사를 재실행한 것은 아니다.
 
 ## 0.7.0과 VS Code 확장 공개 시점 — 2026-11-30 (한국 시간)
 
@@ -1865,3 +1865,14 @@ README와 AGENTS의 개발 소스 설명을 CRUD 완료 상태로 갱신했다. 
 - 검증 근거: `/private/tmp/nanuk-080-public-weyaiz7i/report.json`. 공개 패키지 페이지: https://www.npmjs.com/package/nanuk-cli/v/0.8.0
 - 이번 단계는 공개 메타데이터·실제 배포 파일·README의 동일성 확인이다. 공개본을 새로 설치하거나 전체 자동 테스트·실제 DB 검사를 다시 실행하지 않았다. 앞서 통과한 동일 tgz의 설치 검증 결과를 그대로 연결할 수 있다.
 - DEVELOPMENT_LOG 상단을 공개 완료 상태로 갱신했다. 0.8.0 Git 커밋·push는 아직 진행하지 않았으며 다음 작업으로 남긴다.
+
+
+### 2026-12-02 — 0.8.0 GitHub 백업 완료
+
+- 사용자가 GitHub 백업을 요청했다. 원격 main과 로컬 main이 같은 286c02f에서 시작함을 확인하고 기존 이력을 보존한 일반 push로 백업했다.
+- 제품 커밋: `31f033868c1b5bcf3feba600959d1417a02b39ec` — `Release 0.8.0 with generated TypeScript types and CRUD SDK`. GitHub main에 push 성공을 확인했다.
+- 포함한 9개 파일: cli.js, package.json, package-lock.json, src/commands/generate.js, src/schema/build-typescript-client.js, src/schema/build-typescript-types.js, test/generated-client.test.js, README.md, DEVELOPMENT_LOG.md.
+- README와 배포 대상 제품 파일은 공개 npm 0.8.0 tgz와 일치한다. 이번 백업 중 제품 코드를 수정하거나 npm을 다시 배포하지 않았다.
+- 백업 직전 npm test를 다시 실행해 **162개 통과, 실패 0개, 종료 코드 0**을 확인했다. 근거: `/private/tmp/nanuk-080-backup-tests-20261202.log`.
+- `.env`, node_modules, dist, tgz가 Git에서 제외되고 추적되지 않음을 확인했다. 생성된 nanuk.generated.ts와 이전 VS Code 확장 홍보용 promotion/ 초안은 이번 0.8.0 백업 범위에서 제외해 로컬에 그대로 두었다.
+- 상단 현재 상태를 GitHub 백업 완료로 갱신했다. 이 완료 기록은 제품 커밋 다음의 문서 커밋으로 함께 백업한다.
