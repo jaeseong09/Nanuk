@@ -6,7 +6,7 @@
 
 React 화면을 만들다가 DB 연결과 서버 설정에서 막혔다면 Nanuk으로 시작해 보세요. 질문에 답해 접속 정보를 준비하고, `schema.nanuk`에 테이블을 적은 뒤, `nanuk dev`로 API를 실행할 수 있습니다. 연결에 실패하면 `nanuk doctor`가 확인할 곳을 한국어로 안내합니다.
 
-이 문서는 **0.7.0 기준 사용법**입니다. `init`에서 예시 스키마·프론트 주소·API 포트를 준비하고, `dev`에서 실행 주소와 API 목록을 확인할 수 있습니다.
+이 문서는 **0.8.0 사용법**입니다. `init`으로 설정을 준비하고 `dev`로 CRUD API를 실행한 뒤, `generate`로 만든 TypeScript 타입과 SDK를 프론트에서 사용할 수 있습니다.
 
 | 명령 | 하는 일 |
 | --- | --- |
@@ -16,13 +16,14 @@ React 화면을 만들다가 DB 연결과 서버 설정에서 막혔다면 Nanuk
 | `nanuk preview` | 스키마를 검사하고 생성 SQL 미리보기 |
 | `nanuk create-table` | SQL을 확인하고 테이블·외래키 생성 |
 | `nanuk dev` | CRUD API 실행 후 접속 주소와 사용 가능한 API 목록 안내 |
+| `nanuk generate` | TypeScript 타입·CRUD SDK 생성 또는 확인 후 재생성 |
 | `nanuk --help` | 도움말 표시 (`-h` 또는 명령어 생략도 가능) |
 
 [npm](https://www.npmjs.com/package/nanuk-cli) · [GitHub](https://github.com/jaeseong09/Nanuk) · [문제 제보](https://github.com/jaeseong09/Nanuk/issues)
 
 VS Code에서는 [Nanuk 확장](https://marketplace.visualstudio.com/items?itemName=jaeseong09.nanuk-vscode)을 설치하면 `.nanuk` 파일의 문법 강조와 곰 아이콘을 사용할 수 있습니다. 확장 검색창에 `@id:jaeseong09.nanuk-vscode`를 입력해 찾을 수도 있습니다.
 
-[빠른 시작](#빠른-시작) · [API 사용법](#api-사용법) · [React와 CORS](#react와-cors) · [스키마 문법](#스키마-문법) · [문제 해결](#문제-해결) · [개발에 참여하기](#개발에-참여하기)
+[빠른 시작](#빠른-시작) · [API 사용법](#api-사용법) · [타입과 SDK](#typescript-타입과-sdk) · [React와 CORS](#react와-cors) · [스키마 문법](#스키마-문법) · [문제 해결](#문제-해결) · [개발에 참여하기](#개발에-참여하기)
 
 ## 빠른 시작
 
@@ -37,7 +38,7 @@ MySQL 설치와 계정 생성은 직접 준비합니다. Docker의 MySQL도 호�
 ### 1. 설치하고 초기 설정하기
 
 ```bash
-npm install -g nanuk-cli@0.7.0
+npm install -g nanuk-cli@0.8.0
 mkdir nanuk-demo
 cd nanuk-demo
 nanuk init
@@ -45,7 +46,7 @@ nanuk init
 
 **설치 이름은 `nanuk-cli`, 실행 명령은 `nanuk`입니다.**
 
-전역 설치 없이 사용하려면 아래 명령의 `nanuk`을 `npx nanuk-cli@0.7.0`으로 바꾸세요. 프로젝트 안에 `npm install nanuk-cli@0.7.0`으로 설치했다면 그 폴더에서 `npx nanuk init`처럼 실행합니다.
+전역 설치 없이 사용하려면 아래 명령의 `nanuk`을 `npx nanuk-cli@0.8.0`으로 바꾸세요. 프로젝트 안에 `npm install nanuk-cli@0.8.0`으로 설치했다면 그 폴더에서 `npx nanuk init`처럼 실행합니다.
 
 처음 실행하면 예시 스키마를 만들지 묻습니다. 이 빠른 시작에서는 **`y`를 선택**하세요. 이어서 다음 질문에 답합니다.
 
@@ -219,6 +220,136 @@ POST·PATCH의 본문은 JSON 객체로 보내세요. 미등록 컬럼과 `auto`
 }
 ```
 
+## TypeScript 타입과 SDK
+
+`nanuk generate`는 스키마에 맞는 TypeScript 타입과 CRUD API 호출 함수를 함께 만듭니다. 프론트에서는 생성된 파일을 import해 사용합니다.
+
+### 스키마에서 파일 생성하기
+
+`schema.nanuk`이 있는 프로젝트 폴더에서 실행합니다.
+
+```bash
+nanuk generate
+```
+
+전역 설치 없이 실행하려면 `npx nanuk-cli@0.8.0 generate`를 사용하세요. 프로젝트 안에 설치했다면 `npx nanuk generate`로 실행합니다. 소스를 직접 개발하는 방법은 [개발에 참여하기](#개발에-참여하기)를 참고하세요.
+
+실행한 폴더의 `schema.nanuk`을 검사하고 같은 폴더에 `nanuk.generated.ts` 하나를 만듭니다. 생성에는 MySQL 연결이나 `.env`가 필요하지 않습니다. 파일에는 세 가지 타입과 `createClient` 함수가 함께 들어 있습니다.
+
+| 내보내는 타입 | 용도 | 컬럼 규칙 |
+| --- | --- | --- |
+| `Tables["posts"]` | 목록에서 받는 게시글 한 행 | 모든 컬럼 포함. NULL 허용 컬럼은 `타입 \| null` |
+| `CreateInputs["posts"]` | 글 작성에 보낼 데이터 | `auto` 제외. `NOT NULL`은 필수, 나머지는 생략·null 허용 |
+| `UpdateInputs["posts"]` | 글 수정에 보낼 데이터 | `auto` 제외. 모두 생략 가능하며, 보낸 컬럼만 수정 |
+
+`auto`·`int`는 `number`, `text`·`varchar(n)`은 `string`이 됩니다. `auto`는 null을 허용하지 않습니다. 수정 입력에서도 `NOT NULL` 컬럼에 null을 넣을 수는 없습니다. `ref` 컬럼은 숫자 ID로 표현되며 관련 행을 중첩 객체로 불러오지는 않습니다.
+
+### 프론트에서 CRUD 호출하기
+
+생성된 `nanuk.generated.ts`를 프론트 프로젝트의 `src` 폴더로 복사합니다. Vite 프로젝트에서는 그 파일을 import해 사용하면 됩니다. 별도 SDK npm 패키지를 설치할 필요는 없습니다.
+
+호출하려면 MySQL과 Nanuk API 서버가 실행 중이고, 스키마에 맞는 실제 테이블이 있어야 합니다. 접속 설정과 스키마가 있는 폴더에서 `nanuk dev`를 실행하세요. 아래 주소는 기본 포트 예시이며 **서버 로그에 표시된 주소**를 사용합니다.
+
+다음은 빠른 시작의 `posts` 스키마(`id`, `title`, `content`) 기준입니다. `user_id`가 있는 외래키 예시를 쓴다면 작성 데이터에 실제로 존재하는 사용자 ID도 넣어야 합니다.
+
+```ts
+import { createClient } from "./nanuk.generated";
+import type { Tables, CreateInputs, UpdateInputs } from "./nanuk.generated";
+
+const api = createClient("http://127.0.0.1:3000");
+
+async function trySdk() {
+  const input: CreateInputs["posts"] = {
+    title: "SDK로 작성한 글",
+    content: "본문입니다.",
+  };
+  const created = await api.createRow("posts", input);
+
+  const posts: Tables["posts"][] = await api.getRows("posts");
+  console.log(posts);
+
+  const patch: UpdateInputs["posts"] = { title: "수정한 제목" };
+  await api.updateRow("posts", created.id, patch);
+  await api.deleteRow("posts", created.id);
+}
+```
+
+`trySdk()`를 호출하면 새 글 하나를 작성하고 목록을 조회한 뒤, **방금 받은 ID의 글만 수정·삭제**합니다. 예를 들어 버튼 이벤트에서 `trySdk().catch(console.error)`로 실행할 수 있습니다.
+
+| 함수 | 반환하는 값 |
+| --- | --- |
+| `api.getRows("posts")` | 게시글 배열 |
+| `api.createRow("posts", data)` | 생성된 행의 `{ id: number }` |
+| `api.updateRow("posts", id, data)` | 수정한 행의 `{ id: number }` |
+| `api.deleteRow("posts", id)` | 삭제한 행의 `{ id: number }` |
+
+`getRows`는 테이블 이름에 맞는 행 타입을 반환합니다. 생성·수정·삭제 응답은 행 전체가 아닌 ID 객체입니다. ID 예시는 `auto`가 있는 테이블 기준이며, 수정·삭제에는 `auto` 컬럼이 필요합니다. SDK의 테이블 이름 타입은 이 조건까지 걸러내지 않으므로 서버에서 검사합니다.
+
+SDK가 HTTP 상태 검사와 JSON 변환을 처리하므로 `res.ok`나 `res.json()`을 다시 호출하지 않습니다. 주소 끝의 `/`는 제거하므로 `http://127.0.0.1:3000/`도 같은 주소로 요청합니다.
+
+실패한 HTTP 응답은 작업 이름과 상태 코드가 들어 있는 `Error`로 전달됩니다. 네트워크 오류도 호출한 쪽에서 처리합니다.
+
+```ts
+try {
+  const posts = await api.getRows("posts");
+  console.log(posts);
+} catch (err) {
+  console.error(err instanceof Error ? err.message : err);
+}
+```
+
+현재 SDK는 서버 오류 본문의 `message`나 별도 `status` 속성을 제공하지 않습니다. 상세 원인을 확인하려면 브라우저 Network의 응답 본문과 서버 로그를 함께 확인하세요.
+
+### React에서 목록 표시하기
+
+생성 파일을 `src`에 둔 TypeScript React 프로젝트의 `App.tsx` 예시입니다.
+
+```tsx
+import { useEffect, useState } from "react";
+import { createClient } from "./nanuk.generated";
+import type { Tables } from "./nanuk.generated";
+
+const api = createClient("http://127.0.0.1:3000");
+
+export default function App() {
+  const [posts, setPosts] = useState<Tables["posts"][]>([]);
+
+  useEffect(() => {
+    api.getRows("posts")
+      .then(setPosts)
+      .catch((err) => console.error("목록 요청 실패:", err));
+  }, []);
+
+  return <ul>{posts.map((post) => <li key={post.id}>{post.title}</li>)}</ul>;
+}
+```
+
+JavaScript React(`App.jsx`)에서도 Vite가 생성 파일의 TypeScript를 변환하므로 호출할 수 있습니다. 위 예시의 `import type`을 제외하고 `useState([])`로 쓰면 됩니다. TypeScript의 타입 검사는 `.ts`·`.tsx` 코드와 프로젝트의 검사 설정에 적용됩니다.
+
+글 작성·수정·삭제가 끝나도 React 상태는 자동으로 바뀌지 않습니다. `api.getRows("posts")`로 다시 읽어 상태를 갱신하거나 화면 상태를 직접 수정하세요. SDK 호출에도 [CORS 설정](#react와-cors)이 동일하게 적용됩니다.
+
+### 스키마 변경 후 다시 생성하기
+
+`schema.nanuk`을 수정한 뒤 `generate`를 다시 실행하면 기존 파일을 교체할지 묻습니다.
+
+```text
+nanuk.generated.ts가 이미 있습니다.
+현재 스키마로 다시 생성할까요? 기존 파일의 수정 내용은 사라집니다. (y/N):
+```
+
+| 상황 | 동작 | 종료 코드 |
+| --- | --- | --- |
+| 생성 파일 없음 | 새 파일 생성 | `0` |
+| 기존 파일이 있고 `y` 또는 `Y` 입력 | 새 타입·SDK로 파일 전체 교체. 답변 앞뒤 공백은 무시 | `0` |
+| 엔터·`n`·그 밖의 답변 | 재생성 취소, 기존 파일 보존 | `0` |
+| 확인 질문 중 Ctrl+C | 재생성 취소, 기존 파일 보존 | `130` |
+| 스키마 누락·검사 실패 | 저장 전에 종료, 기존 생성 파일 보존 | `1` |
+| 파일 저장 실패 | 오류 안내 | `1` |
+
+재생성하면 생성 파일에 직접 추가한 코드도 교체됩니다. 앱 전용 코드는 별도 파일에 두고 생성된 SDK를 import하는 방식으로 작성하세요. 프론트로 복사한 파일은 자동 갱신되지 않으므로 **재생성한 파일을 다시 복사**해야 합니다.
+
+`generate`는 타입과 호출 코드를 만드는 기능입니다. DB 테이블 변경·API 서버 재시작·프론트 파일 배치는 자동으로 하지 않습니다. 스키마를 바꿨다면 실제 DB 구조도 맞추고 서버를 다시 시작하세요. 타입 자체는 정수 범위·문자열 길이·외래키 존재 여부를 검사하지 않으며 이 검사는 API 서버가 담당합니다. `UpdateInputs`에서는 모든 컬럼이 선택 사항이지만 빈 객체로 수정하면 서버가 400으로 거부합니다.
+
 ## React와 CORS
 
 Vite 화면을 `http://localhost:5173`에서 열면 기본 CORS 설정으로 Nanuk API를 호출할 수 있습니다. 목록을 읽는 코드는 다음과 같습니다.
@@ -358,7 +489,7 @@ Ctrl+C 요청이 있으면 종료 코드는 130입니다. 이미 실행 중인 S
 
 설정과 스키마는 Nanuk 설치 위치가 아닌 **명령을 실행한 현재 폴더**에서 읽습니다. 하위 폴더를 탐색하거나 스키마 경로를 인수로 받지는 않습니다.
 
-`doctor`·`create-db`·`create-table`·`dev`가 `.env`를 읽습니다. 터미널에 이미 설정한 환경변수가 `.env`보다 우선합니다. `preview`는 접속 설정을 읽지 않고, 도움말·init도 기존 접속 설정을 로드하지 않습니다.
+`doctor`·`create-db`·`create-table`·`dev`가 `.env`를 읽습니다. 터미널에 이미 설정한 환경변수가 `.env`보다 우선합니다. `preview`와 `generate`는 접속 설정을 읽지 않고, 도움말·init도 기존 접속 설정을 로드하지 않습니다.
 
 `.env` 없이 터미널 환경변수만 사용할 수도 있습니다. `doctor`는 파일이 없다는 안내 후 검사를 계속하며 다른 명령은 파일 부재를 별도로 안내하지 않습니다.
 
@@ -410,6 +541,8 @@ Ctrl+C 요청이 있으면 종료 코드는 130입니다. 이미 실행 중인 S
 | API 포트 사용 중 (EADDRINUSE) | 출력된 포트 번호 확인. 기존 서버를 직접 종료하거나 API_PORT를 다른 값으로 바꿔 재시작 |
 | dev 시작 후 바로 종료 | 터미널의 DB·스키마·포트 오류 확인. doctor 성공만으로 API 시작이 보장되지는 않음 |
 | 브라우저에서 Failed to fetch | API 서버 실행 상태를 먼저 확인하고 Network·Console의 CORS 안내와 FRONTEND_ORIGIN 비교 |
+| generate가 지원하지 않는 명령으로 나옴 | 설치한 nanuk-cli가 0.8.0 이상인지 확인. 전역 설치·프로젝트 설치·npm link 중 어떤 명령을 실행하는지 확인 |
+| SDK 타입·호출 코드가 예전 내용임 | generate로 재생성하고 프론트에 복사한 파일도 교체. 스키마 변경 시 실제 DB 구조와 서버 재시작도 확인 |
 
 포트 충돌 시 Nanuk은 안내 후 종료 코드 1로 끝납니다. 기존 서버를 종료하거나 다른 포트를 자동 선택하지 않습니다.
 
@@ -423,7 +556,7 @@ Ctrl+C 요청이 있으면 종료 코드는 130입니다. 이미 실행 중인 S
 | `1` | 잘못된 명령·설정·스키마·파일·접속·생성 오류 또는 dev 시작 실패 |
 | `130` | init·create-db 질문 중 Ctrl+C, create-table의 Ctrl+C 요청 |
 
-`dev`는 Ctrl+C 종료 신호를 받으면 서버와 DB 연결 풀을 정리합니다. 생성 명령에서 SQL 실행 이후의 취소는 위 [생성 상세](#db와-테이블-생성-상세)를 참고하세요.
+`dev`는 Ctrl+C 종료 신호를 받으면 서버와 DB 연결 풀을 정리합니다. 생성 명령에서 SQL 실행 이후의 취소는 위 [생성 상세](#db와-테이블-생성-상세)를 참고하세요. `generate`의 종료 코드는 [재생성 안내](#스키마-변경-후-다시-생성하기)에 정리되어 있습니다.
 
 ## 현재 범위와 제한
 
@@ -431,7 +564,8 @@ Ctrl+C 요청이 있으면 종료 코드는 130입니다. 이미 실행 중인 S
 - 스키마에 등록한 테이블을 사용하며 실제 DB의 구조를 자동으로 읽어 스키마를 만들거나 일치 여부를 검사하지 않습니다.
 - 스키마 변경 감지·자동 재시작·기존 테이블 변경·마이그레이션은 지원하지 않습니다.
 - 주석 문법, 기본값, 별도 UNIQUE·인덱스, 시간 타입은 아직 지원하지 않습니다.
-- 프론트 SDK, 프론트 .env 자동 설정, CORS 주소 자동 감지, React·Express 코드 생성, 호스팅·배포 자동화는 제공하지 않습니다.
+- SDK는 스키마에 맞는 타입을 생성하지만 서버 응답의 구조를 실행 중에 검증하지는 않습니다. 생성 파일을 프론트 폴더에 자동 배치하거나 동기화하지 않습니다.
+- 프론트 .env 자동 설정, CORS 주소 자동 감지, React 화면·Express 서버 코드 생성, 호스팅·배포 자동화는 제공하지 않습니다.
 
 ## 개발에 참여하기
 
@@ -450,6 +584,16 @@ node cli.js --help
 
 ### 확인한 범위
 
+**0.8.0 소스 검증(2026-12-01~02)**
+
+- 생성된 TypeScript SDK의 컴파일·요청 주소·삭제 응답 및 오류 전파를 검사했습니다. 주소 끝 `/` 처리와 재생성을 반영한 0.8.0 소스로 **전체 `npm test` 162개를 통과**했습니다(2026-12-02). SDK 테스트 12개가 이 집계에 포함됩니다.
+- 임시 MySQL 9.3.0과 실제 생성 SDK·React·Chrome을 연결한 16개 확인 항목을 통과했습니다. CRUD 저장 결과, 부분 수정·null 처리, 외래키 관련 400·409 및 삭제 후 404, CORS 허용·차단을 확인했습니다. 이 과정에서 발견한 주소 끝 `/`의 404 문제는 위 요청 주소 회귀 검사로 보완했습니다.
+- 별도 PTY에서 생성·재생성·일반 취소·Ctrl+C·잘못된 스키마의 기존 파일 보존 등 7개 시나리오를 확인했습니다. 사용자도 기존 React 게시판에서 SDK 연결을 확인했습니다.
+
+위 검증은 소스 기준입니다. 실제 DB·브라우저·PTY 검사는 `npm test` 집계에 더하지 않습니다.
+
+**기존 공개 기능 검증(2026-11-28~30)**
+
 - **0.7.0 로컬 소스 전체 흐름**: 빈 폴더에서 init → preview → DB·테이블 생성 → doctor → dev → 글 작성·조회까지 14개 확인 항목 통과. 저장한 API 포트 4000·프론트 주소 5174 적용, HTTP CORS 사전 요청, 한글·이모지의 실제 DB 저장, 재실행 시 파일 보존, Ctrl+C 종료를 확인했습니다. 테스트 DB·서버는 정리했습니다. 이는 npm 설치본 검증과 구분합니다.
 - **0.7.0 개별 기능 검사**: 예시 스키마 10개 시나리오와 별도 취소 검사, 프론트 주소 15개, API 포트 27개, API 목록·포트 충돌 4개 시나리오 통과. 기존 서버 보존과 오류·취소 시 종료 코드도 확인했습니다. 이 일회성 검사는 아래 자동 테스트 집계에 포함하지 않습니다.
 - **자동 테스트 150개**: CLI·스키마·외래키·생성 취소·dev 로딩·CRUD 입력 검사와 HTTP 응답. 서버 그룹 1개와 세부 사례 105개를 포함한 Node 테스트 러너 집계입니다. 실제 MySQL 없이 DB 대역으로 실행합니다.
@@ -457,7 +601,7 @@ node cli.js --help
 - **실제 Chrome 검사 21건**: 별도 페이지에서 PATCH·400/404 응답·CORS 차단 확인. React 목록·작성·삭제 흐름은 사용자가 확인했습니다.
 - **Node 호환성**: macOS arm64에서 22.13.0·24.0.0·24.22.1·25.9.0 각각 빌드·도움말·150개 테스트 통과. 잠금 파일의 의존성 요구 조건도 현재 engines 범위와 충돌하지 않았습니다.
 
-검증일은 2026-11-28~30입니다. 실제 MySQL CRUD 86건·Chrome 21건·Node 호환성 검사는 0.6.0 준비 때 수행했고, 0.7.0에서는 위 전체 흐름·개별 기능과 기존 자동 테스트를 확인했습니다. 실제 DB·브라우저 검사는 `npm test`에 포함하지 않으며, 모든 Node 버전·OS·MySQL 구성이나 향후 의존성 업데이트를 검증한 것은 아닙니다. 상세 결과와 학습 중 막힌 지점은 [개발 기록](https://github.com/jaeseong09/Nanuk/blob/main/DEVELOPMENT_LOG.md)에 남깁니다.
+기존 공개 기능의 검증일은 2026-11-28~30입니다. 실제 MySQL CRUD 86건·Chrome 21건·Node 호환성 검사는 0.6.0 준비 때 수행했고, 0.7.0에서는 위 전체 흐름·개별 기능과 기존 자동 테스트를 확인했습니다. 실제 DB·브라우저 검사는 `npm test`에 포함하지 않으며, 모든 Node 버전·OS·MySQL 구성이나 향후 의존성 업데이트를 검증한 것은 아닙니다. 상세 결과와 학습 중 막힌 지점은 [개발 기록](https://github.com/jaeseong09/Nanuk/blob/main/DEVELOPMENT_LOG.md)에 남깁니다.
 
 ## 문의와 라이선스
 
