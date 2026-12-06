@@ -5,7 +5,7 @@
 - **로컬 문서 생성 작업:** `node cli.js docs`가 현재 폴더의 `schema.nanuk`을 읽어 DB 명세서 표와 Mermaid ERD를 `nanuk.database.md`에 함께 저장한다. 기존 파일은 y 확인 후에만 재생성한다. 사용자가 VS Code Markdown 미리보기에서 기본 ERD 그림을 확인했다.
 - **ERD 이름 처리:** 내부 테이블 ID와 표시 이름을 분리했다. 큰따옴표와 #를 표시용으로 변환하고, 직접 표시하기 어려운 컬럼 이름·PK/FK/UK 예약어는 그림용 이름과 원래 이름 설명으로 표시한다. Set과 while로 실제 컬럼 이름과의 충돌을 피한다.
 - **실제 렌더링 검증:** 에이전트가 별도 임시 폴더의 실제 docs 명령 결과를 Mermaid 12.4.1 + Chromium 151.0.7922.34로 렌더링해 8개 사례 모두 통과했다. SVG 표시 문자열·구조를 검사하고 8개 캡처도 직접 확인했다. 상세 결과와 범위는 문서 마지막의 2026-12-07 기록에 있다.
-- **공개 기능과 구분:** package.json은 0.8.0을 유지하며, docs·ERD는 아직 npm에 배포하지 않은 개발 기능이다. 12월 7일 작업 종료에 따라 코드와 검증 기록의 GitHub 백업을 진행한다. 버전 변경·pack·npm publish는 하지 않는다. 아래 0.8.0 공개 기록은 12월 2일 확인 결과다.
+- **공개 기능과 구분:** package.json은 0.8.0을 유지하며, docs·ERD는 아직 npm에 배포하지 않은 개발 기능이다. 12월 7일 코드와 검증 기록을 GitHub main에 백업했다(제품 커밋 d1d5418). 버전 변경·pack·npm publish는 하지 않았다. 아래 0.8.0 공개 기록은 12월 2일 확인 결과다.
 - **다음 학습 단계:** 스키마를 기준으로 API 명세서를 만드는 작업. 먼저 테이블 하나의 GET 목록 조회 안내를 Markdown 문자열로 반환하고, 이후 POST·auto 컬럼이 있는 테이블의 PATCH/DELETE·요청/응답·오류 안내를 실제 서버 동작에 맞춰 확장한다. API 명세서는 아직 구현하지 않았다.
 
 ## 0.8.0 공개·백업 시점 — 2026-12-02 (한국 시간)
@@ -1955,3 +1955,11 @@ README와 AGENTS의 개발 소스 설명을 CRUD 완료 상태로 갱신했다. 
 - 포함 파일: cli.js, src/commands/docs.js, src/schema/build-database-docs.js, src/schema/build-erd.js, DEVELOPMENT_LOG.md.
 - .env·node_modules·dist·tgz가 Git에서 제외되며 추적되지 않음을 확인했다. 생성된 nanuk.database.md·nanuk.generated.ts와 기존 promotion/ 초안은 로컬에 그대로 두고 이번 소스 백업에 포함하지 않는다.
 - npm 버전은 0.8.0을 유지한다. API 명세서 연결 후 README·docs 통합 검증·배포 준비를 이어간다.
+
+
+### 2026-12-07 — GitHub 원격 반영 확인
+
+- 제품·검증 기록 커밋: `d1d54185b7b150b6e7bfd63a0053ccaa92d128a9` — `Add database documentation and Mermaid ERD generation`.
+- 일반 push가 성공했고 git ls-remote에서 원격 refs/heads/main이 위 커밋과 일치함을 확인했다. 기존 원격 이력을 보존했다.
+- 저장소: https://github.com/jaeseong09/Nanuk . 기존 소문자 원격 주소는 GitHub가 위 주소로 안내했으며 push는 정상 처리됐다.
+- 이 원격 확인 기록과 상단 상태 갱신은 뒤이은 문서 커밋으로 함께 백업한다. 다음 재개 지점은 build-api-docs.js의 테이블별 GET 안내이며 오늘 추가 개발은 진행하지 않는다.
