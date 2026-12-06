@@ -7,6 +7,7 @@ import previewSchema from "./src/commands/preview.js";
 import createTable from "./src/commands/create-table.js";
 import startDevServer from "./src/commands/dev.js";
 import generateTypes from "./src/commands/generate.js";
+import generateDocs from "./src/commands/docs.js";
 
 const command = process.argv[2];
 
@@ -20,6 +21,7 @@ const help = `Nanuk — MySQL 개발 환경 설정 도구
   nanuk create-table    SQL을 확인하고 테이블 생성
   nanuk dev    현재 폴더의 설정으로 개발 API 서버 실행
   nanuk generate    스키마로 TypeScript 타입 파일 생성
+  nanuk docs    스키마 기준 DB 명세서 파일 생성
   nanuk --help    도움말 표시`;
 
 if (command === "doctor") {
@@ -37,6 +39,8 @@ if (command === "doctor") {
   await startDevServer();
 } else if (command === "generate") {
   await generateTypes();
+} else if (command === "docs") {
+  await generateDocs();
 } else if (!command || command === "--help" || command === "-h") {
   console.log(help);
 } else {

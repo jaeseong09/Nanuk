@@ -1,6 +1,14 @@
 # Nanuk 개발 기록
 
-## 현재 상태 — 2026-12-02 (한국 시간)
+## 현재 상태 — 2026-12-07 (한국 시간)
+
+- **로컬 문서 생성 작업:** `node cli.js docs`가 현재 폴더의 `schema.nanuk`을 읽어 DB 명세서 표와 Mermaid ERD를 `nanuk.database.md`에 함께 저장한다. 기존 파일은 y 확인 후에만 재생성한다. 사용자가 VS Code Markdown 미리보기에서 기본 ERD 그림을 확인했다.
+- **ERD 이름 처리:** 내부 테이블 ID와 표시 이름을 분리했다. 큰따옴표와 #를 표시용으로 변환하고, 직접 표시하기 어려운 컬럼 이름·PK/FK/UK 예약어는 그림용 이름과 원래 이름 설명으로 표시한다. Set과 while로 실제 컬럼 이름과의 충돌을 피한다.
+- **실제 렌더링 검증:** 에이전트가 별도 임시 폴더의 실제 docs 명령 결과를 Mermaid 12.4.1 + Chromium 151.0.7922.34로 렌더링해 8개 사례 모두 통과했다. SVG 표시 문자열·구조를 검사하고 8개 캡처도 직접 확인했다. 상세 결과와 범위는 문서 마지막의 2026-12-07 기록에 있다.
+- **공개 기능과 구분:** package.json은 0.8.0을 유지하며, docs·ERD는 아직 npm에 배포하지 않은 개발 기능이다. 12월 7일 작업 종료에 따라 코드와 검증 기록의 GitHub 백업을 진행한다. 버전 변경·pack·npm publish는 하지 않는다. 아래 0.8.0 공개 기록은 12월 2일 확인 결과다.
+- **다음 학습 단계:** 스키마를 기준으로 API 명세서를 만드는 작업. 먼저 테이블 하나의 GET 목록 조회 안내를 Markdown 문자열로 반환하고, 이후 POST·auto 컬럼이 있는 테이블의 PATCH/DELETE·요청/응답·오류 안내를 실제 서버 동작에 맞춰 확장한다. API 명세서는 아직 구현하지 않았다.
+
+## 0.8.0 공개·백업 시점 — 2026-12-02 (한국 시간)
 
 - **0.8.0 공개 완료:** `generate`가 현재 폴더의 `schema.nanuk`을 검사해 `nanuk.generated.ts`에 `Tables`, `CreateInputs`, `UpdateInputs`와 `createClient`를 생성한다. 생성 파일로 목록·작성·수정·삭제 API를 호출할 수 있다.
 - **재생성 구현:** 기존 파일은 확인 질문에서 y를 입력해야 교체한다. 일반 취소·질문 중 Ctrl+C·스키마 오류에서는 기존 파일을 보존한다. 자동 덮어쓰기나 프론트 파일 동기화는 하지 않는다.
@@ -1876,3 +1884,74 @@ README와 AGENTS의 개발 소스 설명을 CRUD 완료 상태로 갱신했다. 
 - 백업 직전 npm test를 다시 실행해 **162개 통과, 실패 0개, 종료 코드 0**을 확인했다. 근거: `/private/tmp/nanuk-080-backup-tests-20261202.log`.
 - `.env`, node_modules, dist, tgz가 Git에서 제외되고 추적되지 않음을 확인했다. 생성된 nanuk.generated.ts와 이전 VS Code 확장 홍보용 promotion/ 초안은 이번 0.8.0 백업 범위에서 제외해 로컬에 그대로 두었다.
 - 상단 현재 상태를 GitHub 백업 완료로 갱신했다. 이 완료 기록은 제품 커밋 다음의 문서 커밋으로 함께 백업한다.
+
+### 2026-12-07 — DB 명세서·ERD 연결과 실제 Mermaid 렌더링 검증
+
+#### 구현·사용자 확인과 에이전트 검증 구분
+
+- 대상은 로컬 `src/schema/build-erd.js`, `src/schema/build-database-docs.js`, `src/commands/docs.js`다. 스키마를 파싱한 tables로 명세서와 ERD를 만들고, documentText에 Mermaid 코드 블록을 포함해 새 파일 생성·승인한 재생성 두 경로에서 저장한다.
+- 사용자가 기본 명세서를 재생성하고 VS Code Markdown 미리보기에서 ERD 그림이 나오는 것을 직접 확인했다. 아래 8개 특수문자 사례는 에이전트가 별도 브라우저로 수행한 검사다.
+- 사용자가 Map으로 원래 테이블 이름을 table_0, table_1 등 내부 ID와 연결했다. 상자에는 실제 이름을 표시하고 연결선에는 같은 내부 ID를 사용한다.
+- 표시 이름은 원래 #를 #35;로 먼저 바꾸고 큰따옴표를 #quot;로 바꾼다. 테이블 별칭·연결선 이름·대체된 컬럼의 설명에 적용하며, 원본 스키마 이름이나 Map 키를 변경하지 않는다.
+- 컬럼 이름의 형태와 PK/FK/UK 예약어 여부를 검사한다. 원래 이름을 직접 쓰기 어려우면 column_순서 형태를 사용하고 원래 이름을 설명으로 남긴다. 한글처럼 허용한 글자 형태는 그대로 표시한다.
+- 실제 컬럼 이름을 Set에 모으고, 그림용 이름이 이미 있으면 while로 밑줄을 붙인다. 최종 선택한 이름도 Set에 추가해 사용 중인 이름 목록을 유지한다.
+
+#### 에이전트 실행 방법
+
+- Node 22.19.0에서 각 사례의 임시 폴더에 schema.nanuk을 만든 뒤, 실제 저장소의 `node cli.js docs`를 실행했다. 8개 모두 종료 코드 0으로 nanuk.database.md를 생성했다.
+- 생성 Markdown의 Mermaid 블록을 추출해 **Mermaid 12.4.1 / Chromium 151.0.7922.34 / securityLevel: strict**에서 실제 렌더링했다. 검증용 Mermaid는 임시 폴더에만 설치했다.
+- 실제 SVG에 모든 원래 테이블·컬럼 이름이 문자 그대로 남는지 확인했다. 테이블·연결선·컬럼 개수, 불필요한 상자 생성 여부, 컬럼 이름 중복과 충돌 회피 결과도 검사했다.
+- 8개 SVG와 PNG를 저장하고 캡처를 모두 직접 열어 확인했다. 검사한 화면에서는 글자 잘림·겹침을 발견하지 않았다. 브라우저 pageerror는 0개였다.
+
+#### 결과: 8개 통과 / 실패 0개
+
+| 사례 | 확인 내용 | 결과 |
+| --- | --- | --- |
+| 기본 users/posts | 테이블 2개·연결선 1개와 기존 컬럼·PK/FK 표시 유지 | 통과 |
+| 큰따옴표 | 테이블 이름·컬럼 설명·연결선 이름에 큰따옴표가 그대로 보임 | 통과 |
+| # | 테이블 이름·컬럼 설명·연결선 이름에 #가 그대로 보임 | 통과 |
+| 원래 이름의 #quot;·#35; | 문자 코드처럼 생긴 원래 이름이 큰따옴표나 #로 잘못 바뀌지 않음 | 통과 |
+| 한글 | 사용자·게시글 테이블, 번호·작성자 등의 컬럼과 연결선 이름 표시 | 통과 |
+| PK/FK/UK와 소문자 | 예약어 이름은 그림용 이름과 원래 이름 설명으로 표시하며 실제 PK/FK 표시는 유지 | 통과 |
+| 이름 연속 충돌 | column_1·column_1_·column_1__를 보존하고 그림용 이름은 column_1___ 사용. column_5 충돌도 회피 | 통과 |
+| 복합 사례 | 한글·큰따옴표·문자 코드·예약어·이름 충돌이 함께 있어도 이름과 구조 유지 | 통과 |
+
+#### 검증 범위와 근거
+
+- 이 결과는 **현재 로컬 소스의 일회성 렌더링 검사 8개**다. 기존 npm test 집계에 합산하지 않으며, 이번에는 전체 npm test·pack·독립 설치 검증을 다시 실행하지 않았다.
+- VS Code 내장 Mermaid 버전을 직접 검사한 결과가 아니다. 사용자의 기본 VS Code 표시 확인과 별도 Chromium에서의 특수문자 검사를 구분한다. 모든 특수문자 조합이나 다른 Mermaid 버전을 검증한 것은 아니다.
+- DB에 접속하거나 데이터를 바꾸지 않았다. 제품 소스, 원본 schema.nanuk·nanuk.database.md, package.json·package-lock.json은 검사 전후 SHA-256 비교로 변경 없음을 확인했다. 기록 요청에 따른 DEVELOPMENT_LOG 수정은 그 검증 이후의 문서 작업이다.
+- 임시 HTTP 서버와 브라우저는 종료했다. npm·GitHub 공개 작업은 수행하지 않았다.
+- 근거 폴더: `/private/tmp/nanuk-mermaid-check-N0ZfVn`. 보고서·실행 스크립트·검사한 소스 스냅샷·사례별 입력 스키마·생성 Markdown·Mermaid 문자열·SVG·PNG·렌더링 모델을 남겼다.
+- [검증 요약 보고서](/private/tmp/nanuk-mermaid-check-N0ZfVn/RESULTS.md), [상세 JSON 결과](/private/tmp/nanuk-mermaid-check-N0ZfVn/report.json), [실행 스크립트](/private/tmp/nanuk-mermaid-check-N0ZfVn/run-check.mjs), [복합 사례 캡처](/private/tmp/nanuk-mermaid-check-N0ZfVn/combined/diagram.png).
+
+#### 학습 중 막힌 지점과 해결
+
+소요 시간을 따로 측정하지 않았으므로 미측정으로 남긴다.
+
+| 단계 | 에러·상황 | 걸린 시간 | 해결 방법 |
+| --- | --- | --- | --- |
+| Map 조회와 출력 연결(사용자 코드·에이전트 실행) | get 인수를 아직 선언 중인 ID로 바꿔 ReferenceError 발생 | 미측정 | get에는 원래 테이블 이름을 사용하고, 꺼낸 ID를 ERD 반환 문자열에 사용 |
+| 문자열 조립(사용자 코드 검토) | 상자 반환 문자열에서 columnsText와 닫는 중괄호가 빠지거나 테이블 이름을 다시 넣음 | 미측정 | 상자 첫 줄·컬럼 내용·닫는 중괄호를 한 반환 문자열에 포함 |
+| 표시 이름 변환(사용자 코드 검토) | replaceAll의 대상 문자열과 찾을 문자가 빠짐 | 미측정 | text에서 호출하고 찾을 문자·바꿀 문자열을 모두 전달. # 변환 후 큰따옴표 변환 |
+| 정규식 검사(사용자 코드 검토) | 정규식을 백틱으로 감싸 문자열의 test를 호출하는 형태가 됨 | 미측정 | 백틱을 제거하고 정규식 리터럴의 test에 column.name 전달 |
+| 반환값 연결(사용자 코드 검토) | erdColumnName·columnComment를 계산했지만 반환 문자열은 기존 값을 사용 | 미측정 | 이름과 설명 변수를 실제 반환 문자열에 연결하고 실행 출력 확인 |
+| 그림용 이름 충돌(에이전트 재현·사용자 구현) | 실제 column_1 컬럼과 자동으로 만든 column_1이 겹침 | 미측정 | 실제 이름을 Set에 보관하고 while로 밑줄을 추가해 충돌 회피. 선택한 이름도 Set에 기록하고 실제 렌더링 검증 |
+
+#### 다음 재개 지점
+
+- API 명세서 작업을 시작한다. 새 제품 로직은 사용자가 작성하고 에이전트는 힌트·실제 파일 리뷰를 제공한다.
+- 첫 단계는 `src/schema/build-api-docs.js`에서 테이블 하나를 받는 `buildTableApiMarkdown` 함수를 만들고, 테이블 제목과 GET 목록 조회 안내를 Markdown 문자열로 반환하는 것이다.
+- 이후 POST와 auto 컬럼이 있는 테이블의 PATCH/DELETE, 요청·응답 예시, 오류 설명을 현재 Nest Controller·Service 동작과 대조해 확장한다. DB 스키마와 실제 DB의 일치 여부를 검사한 API 명세서라고 표현하지 않는다.
+- API 명세서가 연결된 뒤 docs 통합 검증·README 정리·배포 준비를 진행한다. 현재 docs·ERD를 공개 0.8.0 기능으로 안내하지 않는다.
+
+
+### 2026-12-07 — 작업 종료와 GitHub 백업 준비
+
+- 사용자 요청으로 오늘 작업을 마치고 DB 명세서·ERD 코드를 GitHub main에 백업한다. 다음 개발은 API 명세서부터 재개하며 아직 해당 구현 파일은 만들지 않았다.
+- 백업 전 원격 main을 fetch했고 로컬·원격 모두 ad87434로 같았다. 원격과의 앞선 커밋·뒤처진 커밋은 각각 0개다.
+- 현재 저장 파일로 npm test를 다시 실행해 **162개 통과, 실패 0개, 종료 코드 0**을 확인했다. 근거: `/private/tmp/nanuk-docs-backup-tests-20261207.log`. 앞서 수행한 Mermaid 렌더링 8개와 별도 결과이며 합산하지 않는다.
+- cli.js와 새 문서 생성 모듈 세 개는 node --check를 통과했다. 제품 코드는 검증 과정에서 수정하지 않았다.
+- 포함 파일: cli.js, src/commands/docs.js, src/schema/build-database-docs.js, src/schema/build-erd.js, DEVELOPMENT_LOG.md.
+- .env·node_modules·dist·tgz가 Git에서 제외되며 추적되지 않음을 확인했다. 생성된 nanuk.database.md·nanuk.generated.ts와 기존 promotion/ 초안은 로컬에 그대로 두고 이번 소스 백업에 포함하지 않는다.
+- npm 버전은 0.8.0을 유지한다. API 명세서 연결 후 README·docs 통합 검증·배포 준비를 이어간다.
