@@ -5,6 +5,7 @@ import { buildDatabaseDocs } from "../schema/build-database-docs.js";
 import { buildErd } from "../schema/build-erd.js";
 import * as readline from "node:readline/promises";
 import { stdin as input, stdout as output } from "node:process";
+import { buildApiDocs } from "../schema/build-api-docs.js";
 
 // 기존 preview 명령과 같은 순서로 현재 폴더의 스키마를 읽고 검사한다.
 export default async function generateDocs() {
@@ -19,9 +20,14 @@ export default async function generateDocs() {
 
     const docsText = buildDatabaseDocs(tables);
     const erdText = buildErd(tables);
-    // 명세서 뒤에 Mermaid 코드 블록으로 감싼 ERD를 붙인다.
+    const apiText = buildApiDocs(tables);
+    // DB 표 → Mermaid ERD → API 사용법과 JSON 예시 순서로 한 파일에 저장한다.
     const documentText =
-      docsText.trimEnd() + "\n\n## ERD\n\n```mermaid\n" + erdText + "\n```\n";
+      docsText.trimEnd() +
+      "\n\n## ERD\n\n```mermaid\n" +
+      erdText +
+      "\n```\n\n" +
+      apiText;
     const outputPath = process.cwd() + "/nanuk.database.md";
     // SDK 생성 명령과 같은 방식으로 기존 파일의 재생성 여부를 확인한다.
     const docsExists = existsSync(outputPath);
