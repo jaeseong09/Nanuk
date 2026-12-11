@@ -8,9 +8,10 @@ import { spawnSync } from "node:child_process";
 
 const projectDir = fileURLToPath(new URL("../", import.meta.url));
 
-function runNode(args, cwd) {
+function runNode(args, cwd, input) {
   const result = spawnSync(process.execPath, args, {
     cwd,
+    input,
     encoding: "utf8",
     timeout: 15000,
   });
@@ -37,7 +38,8 @@ test("생성된 SDK의 CRUD 요청 주소와 deleteRow", async (t) => {
       "}",
     ].join("\n"),
   );
-  runNode([join(projectDir, "cli.js"), "generate"], temporary);
+  // 출력 폴더 질문에 엔터로 답해 현재 임시 폴더를 사용한다.
+  runNode([join(projectDir, "cli.js"), "generate"], temporary, "\n");
 
   await writeFile(
     join(temporary, "check.ts"),

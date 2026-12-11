@@ -1,7 +1,7 @@
 {
   "name": "nanuk-vscode",
-  "version": "0.1.0",
-  "description": "Nanuk 스키마 파일의 문법 강조와 파일 아이콘을 제공합니다.",
+  "version": "0.1.1",
+  "description": "Nanuk 스키마 문법 강조와 스키마·설정 파일 아이콘을 제공하는 VS Code 확장입니다.",
   "displayName": "Nanuk",
   "icon": "icons/nanuk-file.png",
   "repository": {
@@ -36,13 +36,20 @@
         "scopeName": "source.nanuk",
         "path": "./syntaxes/nanuk.tmLanguage.json"
       }
+    ],
+    "commands": [
+      {
+        "command": "nanuk.applyConfigIcon",
+        "title": "설정 파일 아이콘 적용",
+        "category": "Nanuk"
+      }
     ]
   },
   "engines": {
     "vscode": "^1.90.0"
   },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --test test/*.test.cjs"
   },
   "keywords": [],
   "type": "commonjs",
@@ -54,6 +61,11 @@
     "README.md",
     "LICENSE",
     "syntaxes/nanuk.tmLanguage.json",
-    "icons/nanuk-file.png"
+    "icons/nanuk-file.png",
+    "extension.js"
+  ],
+  "main": "./extension.js",
+  "extensionKind": [
+    "ui"
   ]
 }
