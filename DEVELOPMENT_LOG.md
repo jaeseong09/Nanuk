@@ -1,5 +1,14 @@
 # Nanuk 개발 기록
 
+## 2026-12-11 · CLI 0.10.0·VS Code 확장 0.1.1 GitHub 백업 완료
+
+- 제품 백업 커밋: `37b08a92fadc062e134cc11bdc48995ab6631d4e` (`Release CLI 0.10.0 and VS Code extension 0.1.1`). CLI·확장 소스/테스트/버전, 영문·한국어 README·상세 안내 및 기록 15개 파일을 함께 반영했다.
+- `git push origin main` 성공 후 `git ls-remote origin refs/heads/main`이 위 로컬 커밋과 일치함을 확인했다. 저장소 주소는 `https://github.com/jaeseong09/Nanuk`이다. 새 언어별 README와 상세 안내도 커밋에 포함됐다.
+- npm은 latest=0.10.0 및 검증한 tgz와 공개 dist.integrity 일치 확인 완료다. 확장 0.1.1은 앞서 Marketplace 공개 및 사용자 아이콘 동작 확인을 마쳤다. 이번 백업에서 npm/Marketplace 게시 명령을 다시 실행하지 않았다.
+- 개인 실행 설정, 생성 SDK·문서, test의 실습 파일 및 promotion 초안은 원래 위치에 남겼다. .env·node_modules·dist·tgz·vsix도 커밋에 포함하지 않았다.
+- 검증한 제품 파일 일치·버전 일치·커밋 대상 15개·git diff --cached --check를 확인했다. 전체 테스트나 실제 DB/브라우저 검사는 반복하지 않았다.
+- 이 완료 기록과 AGENTS의 최신 상태는 후속 문서 커밋으로 함께 백업한다. 레딧 글은 게시하지 않았다.
+
 ## 2026-12-11 · CLI 0.10.0 npm 공개 확인과 GitHub 백업 준비
 
 사용자가 CLI와 VS Code 확장을 함께 GitHub에 백업해 달라고 요청했다. npm 레지스트리를 조회한 결과 latest는 0.10.0이며, 해당 버전의 dist.integrity가 앞서 설치 검증한 nanuk-cli-0.10.0.tgz와 일치했다. 게시 명령은 에이전트가 실행한 것이 아니다.
