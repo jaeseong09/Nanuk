@@ -47,6 +47,8 @@ await api.updateRow("posts", created.id, { title: "Updated title" });
 await api.deleteRow("posts", created.id);
 ```
 
+**Type generation is based on `schema.nanuk`, not the live MySQL tables.** Nanuk does not detect manual `ALTER TABLE` changes, so generated types can disagree with the database without a mismatch warning. Regenerating from an unchanged schema does not fix that mismatch.
+
 The SDK is a generated source file. You can read and edit it, but regeneration replaces it. Keep app-specific code in separate files that import the SDK.
 
 ## Try it
@@ -127,7 +129,7 @@ The generated file is `my-frontend/src/nanuk.generated.ts`. Subsequent runs reus
 
 In your frontend, import the generated file as shown above. Set `FRONTEND_ORIGIN` in the backend's `.env` to your frontend's browser origin, then restart `nanuk dev`. CORS is not authentication.
 
-The SDK exports `Tables`, `CreateInputs`, `UpdateInputs`, and `createClient`. `auto` fields are omitted from write inputs, nullable fields include `null`, and update fields are optional. TypeScript types do not perform runtime validation; the API validates supported inputs.
+The SDK exports `Tables`, `CreateInputs`, `UpdateInputs`, and `createClient`. `auto` fields are omitted from write inputs, nullable fields include `null`, and update fields are optional. TypeScript types do not perform runtime validation; the API validates supported inputs against the loaded schema. This does not verify that the schema matches the database.
 
 ## Commands
 
@@ -160,7 +162,8 @@ The [VS Code extension](https://marketplace.visualstudio.com/items?itemName=jaes
 ## Limits to know before using it
 
 - **Local development only:** no login, authorization, hosted service, or deployment automation. Keep DB credentials out of version control.
-- **No migrations or schema introspection:** changing the schema does not update existing tables. Keep the DB structure in sync and restart the API yourself.
+- **No migrations:** editing `schema.nanuk` does not alter existing tables. `create-table` reports an error when a table already exists; it does not drop and recreate it. For a column rename or another structure change, apply the DB change yourself, keep the schema file in sync, regenerate the SDK, and restart the API.
+- **No DB/schema consistency check:** `doctor` tests connectivity, not agreement between the schema and live tables. Neither DB changes nor schema-file changes are automatically synchronized.
 - **No generated backend project:** `dev` runs Nanuk's bundled Nest server. There is no supported extension point for custom business logic yet.
 - **A small schema language:** no defaults, independent indexes, `UNIQUE`, date/time types, or schema comments yet.
 - **No automatic rollback of table creation:** if creation stops partway through, previously created tables remain.

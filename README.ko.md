@@ -47,6 +47,8 @@ await api.updateRow("posts", created.id, { title: "수정한 제목" });
 await api.deleteRow("posts", created.id);
 ```
 
+**타입은 실제 MySQL 테이블이 아닌 `schema.nanuk`을 기준으로 생성합니다.** 직접 실행한 `ALTER TABLE` 변경을 감지하지 않으므로, 불일치 경고 없이 생성된 타입과 실제 DB 구조가 달라질 수 있습니다. 스키마를 수정하지 않고 SDK만 재생성해도 이 차이는 해결되지 않습니다.
+
 SDK는 직접 읽고 수정할 수 있는 소스 파일입니다. 다만 재생성하면 교체되므로 앱 전용 코드는 별도 파일에서 SDK를 import해 작성하세요.
 
 ## 빠른 시작
@@ -127,7 +129,7 @@ SDK는 `my-frontend/src/nanuk.generated.ts`에 생성됩니다. 다음 실행부
 
 프론트에서는 위 예시처럼 SDK를 import하세요. 백엔드 `.env`의 `FRONTEND_ORIGIN`을 실제 프론트 주소에 맞춘 뒤 `nanuk dev`를 다시 실행합니다. CORS 설정은 인증 기능이 아닙니다.
 
-SDK는 `Tables`, `CreateInputs`, `UpdateInputs`, `createClient`를 내보냅니다. 작성·수정 타입에서 `auto`는 제외하고, NULL 허용 컬럼은 `null`을 포함하며, 수정 필드는 모두 선택 사항입니다. TypeScript 타입과 별개로 API가 지원하는 입력 규칙을 검사합니다.
+SDK는 `Tables`, `CreateInputs`, `UpdateInputs`, `createClient`를 내보냅니다. 작성·수정 타입에서 `auto`는 제외하고, NULL 허용 컬럼은 `null`을 포함하며, 수정 필드는 모두 선택 사항입니다. TypeScript 타입과 별개로 API가 읽어 둔 스키마를 기준으로 입력 규칙을 검사합니다. 이 검사가 실제 DB와 스키마의 일치를 보장하지는 않습니다.
 
 ## 명령어
 
@@ -160,7 +162,8 @@ SDK는 `Tables`, `CreateInputs`, `UpdateInputs`, `createClient`를 내보냅니�
 ## 현재 한계
 
 - **로컬 개발용:** 로그인·권한 검사·호스팅·배포 자동화가 없습니다. DB 비밀번호는 Git에 올리지 마세요.
-- **마이그레이션·DB 구조 자동 인식 없음:** 스키마 변경 시 실제 테이블 구조를 맞추고 서버를 직접 재시작해야 합니다.
+- **마이그레이션 없음:** `schema.nanuk`을 수정해도 기존 테이블은 변경되지 않습니다. 같은 이름의 테이블이 있으면 `create-table`은 오류를 안내하며 삭제·재생성하지 않습니다. 컬럼 이름 등 구조를 바꾸려면 직접 DB를 변경하고 스키마를 맞춘 뒤 SDK 재생성과 API 재시작을 해야 합니다.
+- **DB·스키마 일치 검사 없음:** `doctor`는 연결을 검사하며 실제 테이블과 스키마를 비교하지 않습니다. DB 변경과 스키마 파일 변경을 서로 자동 반영하지 않습니다.
 - **백엔드 프로젝트를 생성하지 않음:** `dev`는 Nanuk에 포함된 Nest 서버를 실행합니다. 사용자 비즈니스 로직을 추가하는 공식 확장 지점은 아직 없습니다.
 - **제한된 스키마 문법:** 기본값·별도 인덱스·UNIQUE·시간 타입·주석 문법은 아직 없습니다.
 - **테이블 생성 전체 롤백 없음:** 중간 실패 전에 생성된 테이블은 남습니다.
