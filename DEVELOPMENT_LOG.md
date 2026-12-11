@@ -1,5 +1,16 @@
 # Nanuk 개발 기록
 
+## 2026-12-11 · 0.9.0 작업 GitHub 백업
+
+사용자 요청으로 현재까지 작업한 제품 소스·테스트·README·버전/잠금 파일·방향성 및 검증 기록을 GitHub main에 백업했다.
+
+- 제품 백업 커밋: `f236a8370514cc346234dedffb3b9b147cc1baf4` (`Prepare 0.9.0 with generated API documentation and verification`). 변경 파일 10개이며 API 명세서 생성기와 문서/실제 MySQL 검사 코드를 포함한다.
+- `git push origin main` 성공 후 `git ls-remote origin refs/heads/main`이 로컬 HEAD와 같은 커밋임을 확인했다.
+- 백업 전 현재 소스의 `npm test` 176개 통과(실패·취소·skip 0), `npm run build` 성공, `git diff --cached --check` 통과를 확인했다. 실제 DB 및 설치본 검사는 이번에 다시 실행하지 않았으며 아래 12월 9일 결과를 유지한다.
+- `.env`·node_modules·dist·tgz가 Git에서 제외됨을 확인했다. 생성된 `nanuk.database.md`·`nanuk.generated.ts`와 기존 `promotion/` 초안은 이전 백업 범위대로 로컬에 보존했다.
+- 이번 요청은 GitHub 백업이다. npm publish와 공개 레지스트리 확인은 실행하지 않았다. 로컬 버전은 0.9.0이며 README는 해당 버전 배포용이다.
+- 이 백업 확인 기록과 AGENTS의 재개 안내 갱신은 제품 커밋 다음의 문서 커밋으로 함께 백업한다.
+
 ## 2026-12-09 · 0.9.0 배포 준비·pack·독립 설치 검증 완료
 
 ### 버전과 배포 문서
