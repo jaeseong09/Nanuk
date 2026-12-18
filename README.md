@@ -2,6 +2,10 @@
   <img src="https://cdn.jsdelivr.net/npm/nanuk-cli@latest/assets/nanuk-logo.png" alt="Nanuk" width="400">
 </h1>
 
+<p align="center">
+  <img src="assets/nanuk-mascot.svg" alt="Nanuk mascot" width="110">
+</p>
+
 <p align="center">A local MySQL backend starter for frontend projects.</p>
 <p align="center">
   English · <a href="https://github.com/jaeseong09/Nanuk/blob/main/README.ko.md">한국어</a> ·
@@ -138,7 +142,7 @@ Run these from the folder containing your schema and settings.
 | Command | What it does |
 | --- | --- |
 | `nanuk init` | Prepare connection settings, Git ignore rules, and an optional sample schema |
-| `nanuk preview` | Validate the schema and preview SQL without a DB connection |
+| `nanuk preview` | Validate the schema and print CREATE TABLE SQL without a DB connection |
 | `nanuk create-db` | Create a database after SQL review and confirmation |
 | `nanuk create-table` | Create tables and foreign keys after confirmation |
 | `nanuk doctor` | Check connection settings and test MySQL connectivity |
@@ -148,6 +152,20 @@ Run these from the folder containing your schema and settings.
 | `nanuk --help` | Show usage |
 
 `preview`, `generate`, and `docs` work without MySQL or `.env`. Documentation is derived from the schema, not from introspecting the live database.
+
+## SQL preview and input handling
+
+Run `nanuk preview` to print the `CREATE TABLE` statements, including foreign keys, generated from `schema.nanuk`. It does not connect to MySQL or execute SQL. It does not preview CRUD requests, `CREATE DATABASE`, or migrations, and it cannot confirm that the statements will succeed against your database.
+
+`create-db` and `create-table` also show their SQL before asking for confirmation. They connect and execute only after you answer `y` (case-insensitive). **There is no `--dry-run` option.** Extra arguments are currently ignored, so adding that flag does not prevent execution. Use `nanuk preview` for a table-creation preview without execution.
+
+The API handles values and SQL identifiers separately:
+
+- **Values:** POST/PATCH field values and PATCH/DELETE row IDs use `?` placeholders and a separate values array passed to `mysql2.query(sql, values)`. The API checks supported types, lengths, nullability, and ID ranges before calling the database layer.
+- **Names:** requested tables and input columns must exist in the loaded schema. Table and column names are then quoted with `escapeId(name, true)`; names are not passed as value placeholders.
+- **Table definitions:** creation SQL uses the parser's supported types and options, with table, column, and reference names escaped separately.
+
+The current `query` path escapes and formats values in the driver; it does **not** use server-side prepared statements. Its escaping requires `NO_BACKSLASH_ESCAPES` to be disabled; Nanuk does not currently check that SQL mode. These mechanisms do not provide authentication or authorization. See the [detailed input-handling notes (Korean)](docs/guide.ko.md#sql에-입력값을-전달하는-방식).
 
 ## Schema and API support
 

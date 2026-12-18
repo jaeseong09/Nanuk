@@ -2,6 +2,10 @@
   <img src="https://cdn.jsdelivr.net/npm/nanuk-cli@latest/assets/nanuk-logo.png" alt="Nanuk" width="400">
 </h1>
 
+<p align="center">
+  <img src="assets/nanuk-mascot.svg" alt="Nanuk 마스코트" width="110">
+</p>
+
 <p align="center">프론트 프로젝트를 위한 로컬 MySQL 백엔드 퀵스타터</p>
 <p align="center">
   <a href="https://github.com/jaeseong09/Nanuk#readme">English</a> · 한국어 ·
@@ -138,7 +142,7 @@ SDK는 `Tables`, `CreateInputs`, `UpdateInputs`, `createClient`를 내보냅니�
 | 명령 | 하는 일 |
 | --- | --- |
 | `nanuk init` | 접속 설정·Git 제외 규칙·선택적 예시 스키마 준비 |
-| `nanuk preview` | DB 접속 없이 스키마 검사·SQL 미리보기 |
+| `nanuk preview` | DB 접속 없이 스키마 검사·CREATE TABLE SQL 출력 |
 | `nanuk create-db` | SQL 확인과 동의 후 DB 생성 |
 | `nanuk create-table` | 확인 후 테이블·외래키 생성 |
 | `nanuk doctor` | 접속 설정 검사·실제 MySQL 연결 확인 |
@@ -148,6 +152,20 @@ SDK는 `Tables`, `CreateInputs`, `UpdateInputs`, `createClient`를 내보냅니�
 | `nanuk --help` | 도움말 표시 |
 
 `preview`, `generate`, `docs`에는 MySQL이나 `.env`가 필요하지 않습니다. 문서는 실제 DB를 조회한 결과가 아닌 스키마 기준입니다.
+
+## SQL 미리보기와 입력값 처리
+
+`nanuk preview`는 `schema.nanuk`에서 만든 **외래키를 포함한 `CREATE TABLE` SQL**을 출력합니다. MySQL에 접속하거나 SQL을 실행하지 않습니다. CRUD 요청·`CREATE DATABASE`·마이그레이션 미리보기는 지원하지 않으며, 실제 DB에서 실행에 성공할지도 확인하지 않습니다.
+
+`create-db`와 `create-table`도 SQL을 먼저 보여주고, 확인 질문에 `y`를 입력해야 접속·실행합니다. 대소문자는 구분하지 않습니다. **`--dry-run` 옵션은 없습니다.** 현재 명령 뒤의 추가 인수는 무시하므로 이 옵션을 붙여도 실행을 막지 못합니다. 실행 없이 테이블 생성 SQL만 보려면 `nanuk preview`를 사용하세요.
+
+API는 값과 테이블·컬럼 이름을 나누어 처리합니다.
+
+- **값:** POST·PATCH의 필드 값과 PATCH·DELETE의 행 ID는 SQL의 `?`와 별도 값 배열로 나누어 `mysql2.query(sql, values)`에 전달합니다. DB 계층을 호출하기 전에 지원 자료형·길이·NULL 허용·ID 범위를 검사합니다.
+- **이름:** 요청한 테이블과 입력 컬럼이 읽어 둔 스키마에 있는지 확인하고, SQL에 넣을 테이블·컬럼 이름은 `escapeId(name, true)`로 감쌉니다. 이름을 값 자리의 `?`에 넣지는 않습니다.
+- **테이블 정의:** 생성 SQL에는 파서가 지원하는 자료형·옵션을 사용하며 테이블·컬럼·참조 대상 이름은 별도로 이스케이프합니다.
+
+현재 `query`는 드라이버에서 값을 이스케이프하여 SQL을 조립하는 방식이며, **서버 측 prepared statement를 사용하지 않습니다.** 이 방식은 `NO_BACKSLASH_ESCAPES`가 꺼져 있어야 하며, Nanuk은 현재 해당 SQL 모드를 검사하지 않습니다. 입력값 처리가 인증·권한 검사를 대신하지는 않습니다. [입력값 처리 상세 설명](docs/guide.ko.md#sql에-입력값을-전달하는-방식)을 참고하세요.
 
 ## 지원하는 스키마와 API
 
