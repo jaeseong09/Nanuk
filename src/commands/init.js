@@ -9,6 +9,7 @@ import { parse } from "dotenv";
 import * as readline from "node:readline/promises";
 import { stdin as input, stdout as output } from "node:process";
 import password from "@inquirer/password";
+import { outro, intro, log, isCancel, confirm, cancel } from "@clack/prompts";
 
 // 비밀번호를 변형하지 않고, dotenv가 원래 값으로 읽을 수 있는 표기를 찾는다.
 function encodePassword(password) {
@@ -45,7 +46,7 @@ export default async function init() {
 
   const schemaExists = existsSync(schemaPath);
 
-  console.log("초기 설정을 시작합니다.");
+  intro("초기 설정을 시작합니다.");
 
   // 1. 비밀번호가 들어갈 .env를 Git 제외 목록에 등록한다.
   if (!existsSync(process.cwd() + "/.gitignore")) {
@@ -54,10 +55,10 @@ export default async function init() {
         encoding: "utf8",
         flag: "wx",
       });
-      console.log(".gitignore를 생성하고 .env 제외 규칙을 추가했습니다.");
+      log.success(".gitignore를 생성하고 .env 제외 규칙을 추가했습니다.");
     } catch (err) {
       process.exitCode = 1;
-      console.error(".gitignore 파일을 생성하지 못했습니다", err.code);
+      log.error(`.gitignore 파일을 생성하지 못했습니다 (${err.code})`);
       return;
     }
   } else {
@@ -76,57 +77,50 @@ export default async function init() {
         const separator =
           content.length > 0 && !content.endsWith("\n") ? newline : "";
         appendFileSync(gitignorePath, separator + ".env" + newline, "utf8");
-        console.log("기존 .gitignore에 .env 제외 규칙을 추가했습니다.");
+        log.success("기존 .gitignore에 .env 제외 규칙을 추가했습니다.");
       }
     } catch (err) {
       process.exitCode = 1;
-      console.error(".gitignore 파일을 읽거나 수정하지 못했습니다", err.code);
+      log.error(`.gitignore 파일을 읽거나 수정하지 못했습니다 (${err.code})`);
       return;
     }
   }
 
   if (schemaExists) {
-    console.log("schema.nanuk이 이미 있어 기존 내용을 유지합니다.");
+    log.info("schema.nanuk이 이미 있어 기존 내용을 유지합니다.");
   } else {
-    const schemaRl = readline.createInterface({ input, output });
-    const controller = new AbortController();
-    let cancelled = false;
+    let schemaAnswer;
 
-    schemaRl.on("SIGINT", () => {
-      cancelled = true;
-      process.exitCode = 130;
-      controller.abort();
-    });
     try {
-      const schemaAnswer = await schemaRl.question(
-        "예시 schema.nanuk 파일을 만들까요? (y/N):",
-        { signal: controller.signal },
-      );
+      schemaAnswer = await confirm({
+        message: "예시 schema.nanuk 파일을 만들까요?",
+        initialValue: false,
+      });
 
-      if (schemaAnswer.trim().toLowerCase() === "y") {
-        writeFileSync(schemaPath, schemaContent, { flag: "wx" });
-        console.log("예시 schema.nanuk 파일을 생성했습니다.");
-      } else {
-        console.log("예시 스키마 생성을 건너뜁니다.");
-      }
-    } catch (err) {
-      if (cancelled) {
-        console.log(
+      if (isCancel(schemaAnswer)) {
+        cancel(
           "예시 스키마 설정을 취소했습니다. 스키마 파일은 생성하지 않았습니다.",
         );
+        process.exitCode = 130;
         return;
       }
-      console.error("예시 schema.nanuk 파일 준비 중 오류가 발생했습니다.");
+
+      if (schemaAnswer) {
+        writeFileSync(schemaPath, schemaContent, { flag: "wx" });
+        log.success("예시 schema.nanuk 파일을 생성했습니다.");
+      } else {
+        log.info("예시 스키마 생성을 건너뜁니다.");
+      }
+    } catch (err) {
+      log.error(`파일 생성에 실패했습니다 (${err.code})`);
       process.exitCode = 1;
       return;
-    } finally {
-      schemaRl.close();
     }
   }
 
   if (existsSync(process.cwd() + "/.env")) {
     // 2. 기존 설정은 덮어쓰지 않고 질문 전에 종료한다.
-    console.log(
+    outro(
       ".env가 이미 있어 기존 설정을 유지합니다.\n설정을 확인하려면 nanuk doctor를 실행해 주세요.",
     );
     return;

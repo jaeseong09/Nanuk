@@ -3,3 +3,17 @@ node_modules/
 *.tgz
 .DS_Store
 dist/
+.claude
+
+# 로컬 CLI 실습/생성 산출물 (커밋 제외 관례, DEVELOPMENT_LOG.md 참고)
+nanuk.config.json
+nanuk.database.md
+nanuk.generated.ts
+test/nanuk.generated.ts
+test/sdk-check.ts
+promotion/
+
+# 에이전트 작업 지침·개발 기록 (로컬 전용, 레포에는 코드만 공개)
+AGENTS.md
+DEVELOPMENT_LOG.md
+docs/superpowers/
