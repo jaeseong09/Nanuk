@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { parseSchema } from "../schema/parse-schema.js";
 import { buildCreateTableSql } from "../schema/build-create-table-sql.js";
+import { log } from "@clack/prompts";
 
 // ============================================================
 // 읽는 순서: main → parseSchema → parseTableBlock → parseColumn → parseColumnOptions
@@ -22,18 +23,18 @@ export default async function main() {
     }
 
     for (const table of tables) {
-      // 검증 결과로 SQL을 만든 뒤 미리보기만 출력한다. DB에서 실행하지 않는다.
+      // SQL은 그대로 복사해 쓰는 용도라 clack 장식 없이 순수 출력으로 남긴다.
       const sql = buildCreateTableSql(table.tableName, table.columns);
       console.log(sql);
     }
   } catch (err) {
     process.exitCode = 1;
     if (err.code === "ENOENT") {
-      console.error(
+      log.error(
         "현재 폴더에 schema.nanuk 파일이 없습니다. 파일을 만든 뒤 다시 실행해 주세요.",
       );
     } else {
-      console.error("스키마 처리 중 오류가 발생했습니다.", err.message);
+      log.error(`스키마 처리 중 오류가 발생했습니다. ${err.message}`);
     }
   }
 }

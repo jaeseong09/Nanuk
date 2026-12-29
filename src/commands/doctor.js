@@ -3,6 +3,7 @@ import dotenv from "dotenv";
 // Promise 버전을 사용하면 연결과 쿼리 완료를 await로 기다릴 수 있다.
 import mysql from "mysql2/promise";
 import { existsSync } from "node:fs";
+import { log } from "@clack/prompts";
 
 export default async function checkDatabase() {
   dotenv.config({ quiet: true });
@@ -20,7 +21,7 @@ export default async function checkDatabase() {
   });
 
   if (!existsSync(process.cwd() + "/.env")) {
-    console.log(
+    log.info(
       "현재 폴더에 .env 파일이 없습니다.\n터미널에 설정된 환경변수로 검사를 계속합니다.",
     );
   }
@@ -29,7 +30,7 @@ export default async function checkDatabase() {
   // exitCode = 1은 실패로 종료하도록 표시하고, return은 이 함수 실행을 끝낸다.
   if (missingKeys.length > 0) {
     const missingNames = missingKeys.join(", ");
-    console.error(
+    log.error(
       `필수 설정이 빠져 있습니다: ${missingNames}\n.env 또는 터미널 환경변수에 값을 설정해 주세요.`,
     );
     process.exitCode = 1;
@@ -41,7 +42,7 @@ export default async function checkDatabase() {
 
   // Number("abc")는 NaN이 된다. isInteger는 NaN과 소수를 모두 거른다.
   if (!Number.isInteger(port)) {
-    console.error(
+    log.error(
       "DB_PORT는 정수여야 합니다. 문자나 소수 없이 입력해 주세요. 예: 3306",
     );
     process.exitCode = 1;
@@ -50,7 +51,7 @@ export default async function checkDatabase() {
 
   // 접속 대상 포트는 1~65535 범위여야 한다. ||는 두 조건 중 하나라도 참이라는 뜻이다.
   if (port < 1 || port > 65535) {
-    console.error(
+    log.error(
       "DB_PORT는 1~65535 사이여야 합니다. MySQL 접속 포트를 확인해 주세요.",
     );
     process.exitCode = 1;
@@ -71,7 +72,7 @@ export default async function checkDatabase() {
 
     // 특정 테이블 없이 쿼리 실행이 가능한지 확인한다. 성공한 뒤에만 성공 로그를 찍는다.
     await connection.query("SELECT 1");
-    console.log("DB 연결 성공");
+    log.success("DB 연결 성공");
   } catch (err) {
     // 바로 강제 종료하지 않고, finally에서 연결을 정리한 뒤 실패 코드로 종료하게 한다.
     process.exitCode = 1;
@@ -80,36 +81,36 @@ export default async function checkDatabase() {
 
     if (err.code === "ER_ACCESS_DENIED_ERROR") {
       if (err.message.includes("using password: NO")) {
-        console.error(
+        log.error(
           "비밀번호 없이 접속을 시도했지만 인증에 실패했습니다. DB_PASSWORD 설정을 확인해 주세요.",
         );
       } else {
-        console.error(
+        log.error(
           "MySQL 인증에 실패했습니다. DB_USER·DB_PASSWORD와 계정의 접속 허용 설정을 확인해 주세요.",
         );
       }
     } else if (err.code === "ER_BAD_DB_ERROR") {
-      console.error(
+      log.error(
         "지정한 데이터베이스를 찾을 수 없습니다. DB_NAME이 맞는지, 해당 DB를 생성했는지 확인해 주세요.",
       );
     } else if (err.code === "ECONNREFUSED") {
-      console.error(
+      log.error(
         "MySQL 연결이 거부되었습니다.\nMySQL 서버가 실행 중인지, DB_HOST와 DB_PORT가 맞는지 확인해 주세요.\nDocker를 사용한다면 컨테이너 상태와 포트 연결도 확인해 주세요.",
       );
       if (process.env.DB_HOST === "localhost") {
-        console.error("DB_HOST를 127.0.0.1로 바꿔 다시 시도해 주세요.");
+        log.error("DB_HOST를 127.0.0.1로 바꿔 다시 시도해 주세요.");
       }
     } else if (err.code === "ETIMEDOUT") {
-      console.error(
+      log.error(
         "MySQL 연결 응답을 기다리다 시간이 초과됐습니다.\nDB_HOST·DB_PORT와 네트워크·방화벽 설정을 확인해 주세요.",
       );
     } else if (err.code === "PROTOCOL_CONNECTION_LOST") {
-      console.error(
+      log.error(
         "MySQL 연결이 도중에 끊겼습니다. 서버 상태를 확인해 주세요. 방금 MySQL을 재시작했다면 잠시 후 다시 시도해 주세요.",
       );
     } else {
       // 아직 개별 안내를 만들지 않은 오류도 진단할 수 있도록 코드를 남긴다.
-      console.error("DB 연결 실패", err.code);
+      log.error(`DB 연결 실패 ${err.code}`);
     }
   } finally {
     // try의 성공·실패와 관계없이 실행된다. 접속 자체가 실패하면 connection은 없으므로 건너뛴다.

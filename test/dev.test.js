@@ -37,10 +37,10 @@ test('dev: 패키지의 빌드 파일이 없으면 안내 후 1로 종료한다'
   const files = await fixture(t);
   const result = runCLI(files, 'dev');
   assert.equal(result.status, 1);
-  assert.equal(result.stdout, '');
-  assert.match(result.stderr, /서버 빌드 파일이 없습니다/);
-  assert.match(result.stderr, /Nanuk 소스 폴더.*npx tsc/);
-  assert.doesNotMatch(result.stderr, /ERR_MODULE_NOT_FOUND|작업 폴더의 dist를 실행하면 안 됩니다/);
+  assert.equal(result.stderr, '');
+  assert.match(result.stdout, /서버 빌드 파일이 없습니다/);
+  assert.match(result.stdout, /Nanuk 소스 폴더.*npx tsc/);
+  assert.doesNotMatch(result.stdout, /ERR_MODULE_NOT_FOUND|작업 폴더의 dist를 실행하면 안 됩니다/);
 });
 
 test('dev: 실행 폴더와 무관하게 패키지의 default 시작 함수를 호출한다', async (t) => {
@@ -52,7 +52,13 @@ test('dev: 실행 폴더와 무관하게 패키지의 default 시작 함수를 �
   const result = runCLI(files, 'dev');
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stderr, '');
-  assert.equal(result.stdout, '개발 서버를 시작합니다\n테스트 서버 함수 호출됨\n');
+  // log.info가 장식 문자를 덧붙이므로 바이트 단위 일치 대신 내용·순서만 확인한다.
+  assert.match(result.stdout, /개발 서버를 시작합니다/);
+  assert.match(result.stdout, /테스트 서버 함수 호출됨/);
+  assert.ok(
+    result.stdout.indexOf('개발 서버를 시작합니다') <
+      result.stdout.indexOf('테스트 서버 함수 호출됨'),
+  );
 });
 
 test('빌드가 없어도 도움말·잘못된 명령 처리는 서버를 불러오지 않는다', async (t) => {
