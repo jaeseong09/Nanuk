@@ -12,6 +12,14 @@ const folderQuestion = "타입과 SDK를 어느 폴더에 생성할까요?";
 const overwriteQuestion = "현재 스키마로 다시 생성할까요?";
 const schema = "table posts {\n id auto\n title varchar(30) NOT NULL\n}\n";
 
+// clack은 긴 줄을 터미널 박스 너비에 맞춰 줄바꿈하면서 "\n│  " 같은 테두리를 끼워 넣는다.
+// 그 흔적을 지우면 원래 한 줄이었던 텍스트(예: 긴 경로)를 다시 이어붙여 비교할 수 있다.
+function unwrap(text) {
+  return text
+    .replace(/\x1b\[[0-9;]*[A-Za-z]/g, "")
+    .replace(/\n[│◆◇●■└┌]\s*/g, "");
+}
+
 async function createProject(t) {
   const cwd = await mkdtemp(join(tmpdir(), "nanuk-generate-"));
   t.after(() => rm(cwd, { recursive: true, force: true }));
@@ -39,7 +47,10 @@ function runGenerate(cwd, answers = []) {
       const answer = answers[nextAnswer];
       if (answer && stdout.includes(answer.question)) {
         nextAnswer += 1;
-        child.stdin.write(answer.text + "\n");
+        // clack은 \r(return)만 Enter로 인식하고 \n(enter)은 제출하지 않는다.
+        child.stdin.write(answer.text + "\r");
+        // stdin을 열어두면 clack이 더 입력을 기다리며 프로세스가 종료되지 않는다.
+        if (nextAnswer === answers.length) child.stdin.end();
       }
     });
     child.stderr.on("data", (text) => { stderr += text; });
@@ -125,7 +136,7 @@ test("잘못된 설정은 안내 후 종료 1이며 SDK와 설정을 변경하�
       await writeFile(join(cwd, "nanuk.generated.ts"), "// keep my SDK");
       const result = await runGenerate(cwd);
       assert.equal(result.code, 1, result.stdout + result.stderr);
-      assert.match(result.stderr, /nanuk\.config\.json/);
+      assert.match(result.stdout, /nanuk\.config\.json/);
       assert.ok(!result.stdout.includes(folderQuestion));
       assert.ok(!result.stdout.includes(overwriteQuestion));
       assert.equal(await readFile(join(cwd, "nanuk.generated.ts"), "utf8"), "// keep my SDK");
@@ -140,7 +151,7 @@ test("깨진 JSON은 설정 파일의 JSON 오류로 안내한다", async (t) =>
   await writeFile(join(cwd, "nanuk.config.json"), configText);
   const result = await runGenerate(cwd);
   assert.equal(result.code, 1);
-  assert.match(result.stderr, /nanuk\.config\.json.*JSON/);
+  assert.match(result.stdout, /nanuk\.config\.json.*JSON/);
   assert.equal(existsSync(join(cwd, "nanuk.generated.ts")), false);
   assert.equal(await readFile(join(cwd, "nanuk.config.json"), "utf8"), configText);
 });
@@ -157,7 +168,7 @@ for (const answer of ["n", "", " Y "]) {
     const result = await runGenerate(cwd, [{ question: overwriteQuestion, text: answer }]);
     assert.equal(result.code, 0, result.stderr);
     assert.equal(result.answered, 1);
-    assert.ok(result.stdout.includes(output));
+    assert.ok(unwrap(result.stdout).includes(output));
     assert.ok(!result.stdout.includes(folderQuestion));
     if (answer === " Y ") await assertGenerated(output);
     else assert.equal(await readFile(output, "utf8"), "// keep my SDK");
@@ -183,8 +194,8 @@ test("SDK 저장 실패는 출력 경로 오류로 안내하고 설정을 만들
   await writeFile(join(cwd, "blocked"), "not a directory");
   const result = await runGenerate(cwd, [{ question: folderQuestion, text: "blocked/nested" }]);
   assert.equal(result.code, 1);
-  assert.match(result.stderr, /SDK.*저장/);
-  assert.ok(result.stderr.includes(join(cwd, "blocked/nested/nanuk.generated.ts")));
+  assert.match(result.stdout, /SDK.*저장/);
+  assert.ok(unwrap(result.stdout).includes(join(cwd, "blocked/nested/nanuk.generated.ts")));
   assert.equal(existsSync(join(cwd, "nanuk.config.json")), false);
   assert.equal(await readFile(join(cwd, "blocked"), "utf8"), "not a directory");
 });
@@ -194,7 +205,7 @@ test("스키마가 없으면 질문이나 설정 저장 전에 중단한다", as
   await rm(join(cwd, "schema.nanuk"));
   const result = await runGenerate(cwd);
   assert.equal(result.code, 1);
-  assert.match(result.stderr, /schema\.nanuk.*없/);
-  assert.equal(result.stdout, "");
+  assert.match(result.stdout, /schema\.nanuk.*없/);
+  assert.equal(result.stderr, "");
   assert.equal(existsSync(join(cwd, "nanuk.config.json")), false);
 });

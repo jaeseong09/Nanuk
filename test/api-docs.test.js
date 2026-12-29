@@ -102,7 +102,8 @@ test("docs CLI는 통합 문서와 기존 파일 보존을 처리한다", async 
     assert.match(text,/```mermaid\nerDiagram/);
     assert.equal(readExamples(text).length,4);
   });
-  for (const input of ["n\n","\n"]) await t.test(`일반 취소 ${JSON.stringify(input)}는 기존 파일 보존`, async () => {
+  // clack은 Enter를 \r(return)로만 인식한다. \n(enter)만 보내면 제출되지 않는다.
+  for (const input of ["n\n","\r"]) await t.test(`일반 취소 ${JSON.stringify(input)}는 기존 파일 보존`, async () => {
     await writeFile(output,"keep my notes");
     assert.equal(run(input).status,0);
     assert.equal(await readFile(output,"utf8"),"keep my notes");

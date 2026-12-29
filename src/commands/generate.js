@@ -1,17 +1,27 @@
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { resolve, dirname } from "node:path";
-import * as readline from "node:readline/promises";
-import { stdin as input, stdout as output } from "node:process";
 import { parseSchema } from "../schema/parse-schema.js";
 import { buildTypeScriptTypes } from "../schema/build-typescript-types.js";
 import { buildTypeScriptClient } from "../schema/build-typescript-client.js";
+import {
+  intro,
+  outro,
+  log,
+  text,
+  confirm,
+  isCancel,
+  cancel,
+} from "@clack/prompts";
 
 // ── 전체 실행 흐름 ─────────────────────────────────────────────
 export default async function generateTypes() {
   try {
     const projectDir = process.cwd();
-    const schemaText = await readFile(resolve(projectDir, "schema.nanuk"), "utf8");
+    const schemaText = await readFile(
+      resolve(projectDir, "schema.nanuk"),
+      "utf8",
+    );
     const tables = parseSchema(schemaText);
     if (!tables) return;
 
@@ -38,11 +48,11 @@ export default async function generateTypes() {
   } catch (err) {
     process.exitCode = 1;
     if (err.code === "ENOENT") {
-      console.error(
+      log.error(
         "현재 폴더에 schema.nanuk 파일이 없습니다. 파일을 만든 뒤 다시 실행해 주세요.",
       );
     } else {
-      console.error(err.message);
+      log.error(err.message);
     }
   }
 }
@@ -75,7 +85,9 @@ async function readSdkOutputDir(configPath) {
     typeof savedConfig !== "object" ||
     Array.isArray(savedConfig)
   ) {
-    throw new Error("nanuk.config.json은 sdkOutputDir을 포함한 JSON 객체여야 합니다.");
+    throw new Error(
+      "nanuk.config.json은 sdkOutputDir을 포함한 JSON 객체여야 합니다.",
+    );
   }
 
   const invalidPathMessage =
@@ -90,36 +102,26 @@ async function readSdkOutputDir(configPath) {
   return outputDir;
 }
 
-// ── 출력 폴더 질문과 공통 취소 처리 ────────────────────────────
+// ── 출력 폴더 질문 ──────────────────────────────────────────────
+// 정상 답변은 문자열, Ctrl+C 취소는 null을 반환한다.
 async function askSdkOutputDir() {
-  const answer = await askQuestion(
-    "타입과 SDK를 어느 폴더에 생성할까요? (기본값: 현재 폴더): ",
-    "출력 폴더 선택을 취소했습니다.",
-  );
-  if (answer === null) return null;
-  return answer.trim() || ".";
-}
+  intro("SDK 출력 폴더를 정합니다.");
 
-// 정상 답변은 문자열, Ctrl+C 취소는 null을 반환한다. 입력 오류는 호출한 쪽으로 전달한다.
-async function askQuestion(message, cancelMessage) {
-  const rl = readline.createInterface({ input, output });
-  const controller = new AbortController();
-  rl.on("SIGINT", () => controller.abort());
+  const answer = await text({
+    message: "타입과 SDK를 어느 폴더에 생성할까요? (기본값: 현재 폴더):",
+    placeholder: ".",
+    defaultValue: ".",
+  });
 
-  try {
-    return await rl.question(message, { signal: controller.signal });
-  } catch (err) {
-    if (controller.signal.aborted) {
-      console.log("\n" + cancelMessage);
-      process.exitCode = 130;
-      return null;
-    }
-    throw new Error("입력을 받지 못했습니다. 터미널에서 다시 실행해 주세요.", {
-      cause: err,
-    });
-  } finally {
-    rl.close();
+  if (isCancel(answer)) {
+    cancel("출력 폴더 선택을 취소했습니다.");
+    process.exitCode = 130;
+    return null;
   }
+
+  const outputDir = answer.trim() || ".";
+  outro(`출력 폴더: ${outputDir}`);
+  return outputDir;
 }
 
 // ── SDK 저장 ──────────────────────────────────────────────────
@@ -127,13 +129,21 @@ async function askQuestion(message, cancelMessage) {
 async function writeGeneratedSdk(outputPath, generatedText) {
   const generatedExists = existsSync(outputPath);
   if (generatedExists) {
-    const answer = await askQuestion(
-      `${outputPath}가 이미 있습니다.\n현재 스키마로 다시 생성할까요? 기존 파일의 수정 내용은 사라집니다. (y/N): `,
-      "재생성을 취소했습니다. 기존 파일은 유지됩니다.",
-    );
-    if (answer === null) return false;
-    if (answer.trim().toLowerCase() !== "y") {
-      console.log("재생성을 취소했습니다. 기존 파일은 유지됩니다.");
+    intro("기존 SDK 재생성을 확인합니다.");
+
+    const answer = await confirm({
+      message: `${outputPath}가 이미 있습니다.\n현재 스키마로 다시 생성할까요? 기존 파일의 수정 내용은 사라집니다.`,
+      initialValue: false,
+    });
+
+    if (isCancel(answer)) {
+      cancel("재생성을 취소했습니다. 기존 파일은 유지됩니다.");
+      process.exitCode = 130;
+      return false;
+    }
+
+    if (!answer) {
+      log.info("재생성을 취소했습니다. 기존 파일은 유지됩니다.");
       return false;
     }
   }
@@ -155,7 +165,8 @@ async function writeGeneratedSdk(outputPath, generatedText) {
   }
 
   const action = generatedExists ? "다시 생성했습니다" : "생성했습니다";
-  console.log(`타입과 SDK 파일을 ${action}: ${outputPath}`);
+  log.success(`타입과 SDK 파일을 ${action}: ${outputPath}`);
+  if (generatedExists) outro("SDK 재생성을 완료했습니다.");
   return true;
 }
 

@@ -39,7 +39,8 @@ test("생성된 SDK의 CRUD 요청 주소와 deleteRow", async (t) => {
     ].join("\n"),
   );
   // 출력 폴더 질문에 엔터로 답해 현재 임시 폴더를 사용한다.
-  runNode([join(projectDir, "cli.js"), "generate"], temporary, "\n");
+  // clack은 \r(return)만 Enter로 인식하고 \n(enter)은 제출하지 않는다.
+  runNode([join(projectDir, "cli.js"), "generate"], temporary, "\r");
 
   await writeFile(
     join(temporary, "check.ts"),

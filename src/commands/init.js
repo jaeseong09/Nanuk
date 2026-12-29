@@ -6,10 +6,16 @@ import {
 } from "node:fs";
 
 import { parse } from "dotenv";
-import * as readline from "node:readline/promises";
-import { stdin as input, stdout as output } from "node:process";
-import password from "@inquirer/password";
-import { outro, intro, log, isCancel, confirm, cancel } from "@clack/prompts";
+import {
+  outro,
+  intro,
+  log,
+  isCancel,
+  confirm,
+  cancel,
+  password,
+  text,
+} from "@clack/prompts";
 
 // 비밀번호를 변형하지 않고, dotenv가 원래 값으로 읽을 수 있는 표기를 찾는다.
 function encodePassword(password) {
@@ -126,11 +132,6 @@ export default async function init() {
     return;
   }
 
-  // 3. 일반 접속 정보를 입력받는다. 비밀번호는 별도 도구로 질문한다.
-  const rl = readline.createInterface({ input, output });
-  const controller = new AbortController();
-  let cancelled = false;
-
   // 질문이 끝난 뒤 .env를 만들 때도 사용할 값이다.
   let dbHost;
   let dbPort;
@@ -139,31 +140,43 @@ export default async function init() {
   let frontendOrigin;
   let apiPort;
 
-  // Ctrl+C → 대기 중인 question 취소 → 아래 catch에서 안내한다.
-  rl.on("SIGINT", () => {
-    cancelled = true;
-    process.exitCode = 130;
-    controller.abort();
-  });
-
   try {
-    const hostAnswer = await rl.question(
-      "MySQL 주소를 입력해 주세요 (기본값: 127.0.0.1):",
-      { signal: controller.signal },
-    );
+    const hostAnswer = await text({
+      message: "MySQL 주소를 입력해 주세요 (기본값: 127.0.0.1):",
+      placeholder: "127.0.0.1",
+      defaultValue: "127.0.0.1",
+    });
+
+    if (isCancel(hostAnswer)) {
+      cancel("작업이 취소되었습니다.");
+      process.exitCode = 130;
+      return;
+    }
 
     dbHost = hostAnswer.trim() || "127.0.0.1";
 
-    const portAnswer = await rl.question(
-      "PORT 번호를 입력해주세요 (기본값: 3306):",
-      { signal: controller.signal },
-    );
+    const portAnswer = await text({
+      message: "PORT 번호를 입력해주세요 (기본값: 3306):",
+      placeholder: "3306",
+      validate(value) {
+        // 아무 키도 안 눌렀으면 value가 undefined라 trim() 전에 ?? ""로 보호한다.
+        const n = Number((value ?? "").trim() || "3306");
+        if (!Number.isInteger(n)) return "정수로 입력해 주세요";
+        if (n < 1 || n > 65535) return "1~65535 사이로 입력해 주세요";
+      },
+    });
+
+    if (isCancel(portAnswer)) {
+      cancel("작업이 취소되었습니다.");
+      process.exitCode = 130;
+      return;
+    }
 
     dbPort = Number(portAnswer.trim() || 3306);
 
     // Number("abc")는 NaN이 된다. isInteger는 NaN과 소수를 모두 거른다.
     if (!Number.isInteger(dbPort)) {
-      console.error(
+      log.error(
         "PORT는 정수여야 합니다. 문자나 소수 없이 입력해 주세요. 예: 3306",
       );
       process.exitCode = 1;
@@ -171,68 +184,88 @@ export default async function init() {
     }
 
     if (dbPort < 1 || dbPort > 65535) {
-      console.error("포트는 1~65535 사이의 정수로 입력해 주세요. 예: 3306");
+      log.error("포트는 1~65535 사이의 정수로 입력해 주세요. 예: 3306");
       process.exitCode = 1;
       return;
     }
 
-    const userAnswer = await rl.question("MySQL 사용자 이름을 입력해 주세요:", {
-      signal: controller.signal,
+    const userAnswer = await text({
+      message: "MySQL 사용자 이름을 입력해 주세요:",
+      validate(value) {
+        if (!(value ?? "").trim()) return "사용자 이름을 입력해 주세요";
+      },
     });
+
+    if (isCancel(userAnswer)) {
+      cancel("작업이 취소되었습니다.");
+      process.exitCode = 130;
+      return;
+    }
 
     dbUser = userAnswer.trim();
 
-    if (!dbUser) {
-      console.error(
-        "MySQL 사용자 이름이 비어 있습니다.\n접속할 계정 이름을 입력해 주세요. 예: root",
-      );
-      process.exitCode = 1;
+    const nameAnswer = await text({
+      message: "사용할 데이터베이스 이름을 입력해 주세요. 예: board_db:",
+      validate(value) {
+        if (!(value ?? "").trim()) return "데이터베이스 이름을 입력해 주세요";
+      },
+    });
+
+    if (isCancel(nameAnswer)) {
+      cancel("작업이 취소되었습니다.");
+      process.exitCode = 130;
       return;
     }
-
-    const nameAnswer = await rl.question(
-      "사용할 데이터베이스 이름을 입력해 주세요. 예: board_db:",
-      { signal: controller.signal },
-    );
 
     dbName = nameAnswer.trim();
 
-    if (!dbName) {
-      console.error(
-        "MySQL 데이터베이스 이름이 비어 있습니다.\n접속할 데이터베이스 이름을 입력해 주세요. 예: board_db",
-      );
-      process.exitCode = 1;
+    const frontendOriginAnswer = await text({
+      message:
+        "프론트엔드 주소를 입력해 주세요 (기본값: http://localhost:5173):",
+      validate(value) {
+        const url = (value ?? "").trim() || "http://localhost:5173"; // 1. 기본값 치환
+        try {
+          const parsed = new URL(url);
+          if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+            return "http:// 또는 https://를 사용해 주세요";
+          }
+        } catch {
+          return "올바른 주소 형식이 아닙니다. 예: http://localhost:5173";
+        }
+      },
+    });
+
+    if (isCancel(frontendOriginAnswer)) {
+      cancel("작업이 취소되었습니다.");
+      process.exitCode = 130;
       return;
     }
-
-    const frontendOriginAnswer = await rl.question(
-      "프론트엔드 주소를 입력해 주세요 (기본값: http://localhost:5173):",
-      { signal: controller.signal },
-    );
 
     frontendOrigin = frontendOriginAnswer.trim() || "http://localhost:5173";
 
-    const frontendUrl = new URL(frontendOrigin);
+    // validate에서 이미 http/https만 통과시켰으므로 여기서는 origin만 정규화한다.
+    frontendOrigin = new URL(frontendOrigin).origin;
 
-    if (frontendUrl.protocol !== "http:" && frontendUrl.protocol !== "https:") {
-      console.error("프론트엔드 주소는 http:// 또는 https://를 사용해 주세요.");
-      process.exitCode = 1;
+    const apiPortAnswer = await text({
+      message: "Nanuk API 포트를 입력해 주세요 (기본값: 3000):",
+      placeholder: "3000",
+      validate(value) {
+        const n = Number((value ?? "").trim() || "3000"); // ← 직접 기본값 치환부터
+        if (!Number.isInteger(n)) return "정수로 입력해 주세요";
+        if (n < 1 || n > 65535) return "1~65535 사이로 입력해 주세요";
+      },
+    });
+
+    if (isCancel(apiPortAnswer)) {
+      cancel("작업이 취소되었습니다.");
+      process.exitCode = 130;
       return;
     }
-
-    frontendOrigin = frontendUrl.origin;
-
-    const apiPortAnswer = await rl.question(
-      "Nanuk API 포트를 입력해 주세요 (기본값: 3000):",
-      {
-        signal: controller.signal,
-      },
-    );
 
     apiPort = Number(apiPortAnswer.trim() || 3000);
 
     if (!Number.isInteger(apiPort)) {
-      console.error(
+      log.error(
         `API_PORT는 정수여야 합니다. 문자나 소수 없이 입력해 주세요. 예: 3000`,
       );
       process.exitCode = 1;
@@ -240,30 +273,14 @@ export default async function init() {
     }
 
     if (apiPort < 1 || apiPort > 65535) {
-      console.error(`API_PORT는 1~65535 사이의 정수로 입력해 주세요. 예: 3000`);
+      log.error(`API_PORT는 1~65535 사이의 정수로 입력해 주세요. 예: 3000`);
       process.exitCode = 1;
       return;
     }
   } catch (err) {
-    if (err.code === "ERR_INVALID_URL") {
-      console.error(
-        "프론트엔드 주소가 올바르지 않습니다. 예: http://localhost:5173",
-      );
-      process.exitCode = 1;
-      return;
-    }
-
-    if (cancelled) {
-      console.log("초기 설정을 취소했습니다. .env 파일은 생성하지 않았습니다.");
-      return;
-    }
-    console.error("DB 접속 정보 입력 중 오류가 발생했습니다.");
+    log.error("DB 접속 정보 입력 중 오류가 발생했습니다.");
     process.exitCode = 1;
     return;
-  } finally {
-    // 정상 입력·검증 실패·취소 모두 여기서 닫는다. try/catch에서 return해도 실행된다.
-    // 다음 비밀번호 질문과 readline이 동시에 입력을 받지 않도록 한다.
-    rl.close();
   }
 
   // 4. 비밀번호는 화면에 숨겨 입력받고, 공백도 원본 그대로 보존한다.
@@ -272,23 +289,24 @@ export default async function init() {
   try {
     dbPassword = await password({
       message: "MySQL 비밀번호를 입력해 주세요 (없으면 엔터):",
-      mask: false,
+      mask: "*",
     });
-  } catch (err) {
-    process.exitCode = 1;
-    if (err.name === "ExitPromptError") {
-      console.log("초기 설정을 취소했습니다. .env 파일은 생성하지 않았습니다.");
+
+    if (isCancel(dbPassword)) {
+      cancel("입력이 취소되었습니다.");
       process.exitCode = 130;
       return;
     }
-    console.error("비밀번호 입력 중 오류가 발생했습니다");
+  } catch (err) {
+    process.exitCode = 1;
+    log.error("비밀번호 입력 중 오류가 발생했습니다");
     return;
   }
 
   // 5. 특수문자를 포함한 비밀번호가 .env에서 동일하게 읽히는지 검사한다.
   const passwordForEnv = encodePassword(dbPassword);
   if (passwordForEnv === undefined) {
-    console.error(
+    log.error(
       "이 비밀번호의 문자 조합은 현재 .env 저장 방식으로 정확히 보존할 수 없습니다. 파일을 생성하지 않았습니다.",
     );
     process.exitCode = 1;
@@ -306,7 +324,7 @@ API_PORT=${apiPort}
 
   // 파일에 쓰기 직전에도 전체 설정을 다시 읽어 비밀번호가 그대로인지 확인한다.
   if (parse(envContent).DB_PASSWORD !== dbPassword) {
-    console.error(
+    log.error(
       "비밀번호 저장 검증에 실패했습니다. .env 파일을 생성하지 않았습니다.",
     );
     process.exitCode = 1;
@@ -319,11 +337,12 @@ API_PORT=${apiPort}
       encoding: "utf8",
       flag: "wx",
     });
-    console.log(
-      ".env 파일을 생성했습니다.\nDB_USER, DB_PASSWORD, DB_NAME을 확인하고 nanuk doctor를 실행해 주세요.",
+    log.success(".env 파일을 생성했습니다.");
+    outro(
+      "DB_USER, DB_PASSWORD, DB_NAME을 확인하고 nanuk doctor를 실행해 주세요.",
     );
   } catch (err) {
     process.exitCode = 1;
-    console.error(".env 파일을 생성하지 못했습니다", err.code);
+    log.error(`.env 파일을 생성하지 못했습니다 (${err.code})`);
   }
 }
