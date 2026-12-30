@@ -1,4 +1,3 @@
-import dotenv from "dotenv";
 import mysql from "mysql2/promise";
 import { readFile } from "node:fs/promises";
 import { buildCreateTableSql } from "../schema/build-create-table-sql.js";
@@ -6,7 +5,11 @@ import { parseSchema } from "../schema/parse-schema.js";
 import { intro, outro, log, confirm, isCancel, cancel } from "@clack/prompts";
 
 export default async function main() {
-  dotenv.config({ quiet: true });
+  try {
+    process.loadEnvFile();
+  } catch (err) {
+    if (err.code !== "ENOENT") throw err;
+  }
 
   // 접속 정보가 부족하면 SQL 미리보기와 확인 질문 전에 종료한다.
   // 기존 DB 안에 테이블을 만들므로 DB_NAME도 필수다. 빈 비밀번호는 허용한다.

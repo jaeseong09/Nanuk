@@ -1,12 +1,14 @@
-// .env를 먼저 읽어 아래 코드에서 process.env로 접속 정보를 꺼낼 수 있게 한다.
-import dotenv from "dotenv";
 // Promise 버전을 사용하면 연결과 쿼리 완료를 await로 기다릴 수 있다.
 import mysql from "mysql2/promise";
 import { existsSync } from "node:fs";
 import { log } from "@clack/prompts";
 
 export default async function checkDatabase() {
-  dotenv.config({ quiet: true });
+  try {
+    process.loadEnvFile();
+  } catch (err) {
+    if (err.code !== "ENOENT") throw err;
+  }
   // finally에서도 접근할 수 있도록 try 밖에서 선언한다. 접속 전에는 undefined다.
   let connection;
 

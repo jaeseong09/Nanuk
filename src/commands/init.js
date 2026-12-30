@@ -5,7 +5,8 @@ import {
   appendFileSync,
 } from "node:fs";
 
-import { parse } from "dotenv";
+import { parseEnv } from "node:util";
+
 import {
   outro,
   intro,
@@ -29,7 +30,7 @@ function encodePassword(password) {
 
     const candidate = quote + password + quote;
     // 큰따옴표 안의 역슬래시 등도 해석될 수 있으므로 실제 파싱 결과로 검증한다.
-    if (parse("DB_PASSWORD=" + candidate).DB_PASSWORD === password) {
+    if (parseEnv("DB_PASSWORD=" + candidate).DB_PASSWORD === password) {
       return candidate;
     }
   }
@@ -323,7 +324,7 @@ API_PORT=${apiPort}
 `;
 
   // 파일에 쓰기 직전에도 전체 설정을 다시 읽어 비밀번호가 그대로인지 확인한다.
-  if (parse(envContent).DB_PASSWORD !== dbPassword) {
+  if (parseEnv(envContent).DB_PASSWORD !== dbPassword) {
     log.error(
       "비밀번호 저장 검증에 실패했습니다. .env 파일을 생성하지 않았습니다.",
     );

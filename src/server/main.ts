@@ -1,11 +1,17 @@
 import "reflect-metadata";
 import { NestFactory } from "@nestjs/core";
 import { AppModule } from "./app.module.js";
-import dotenv from "dotenv";
 import { SchemaService } from "./schema.service.js";
 
 export default async function bootstrap() {
-  dotenv.config({ quiet: true });
+  try {
+    process.loadEnvFile();
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== "ENOENT") {
+      throw err;
+    }
+  }
+
   const port = Number(process.env.API_PORT?.trim() || 3000);
 
   if (!Number.isInteger(port)) {

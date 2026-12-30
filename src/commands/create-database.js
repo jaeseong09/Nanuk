@@ -1,4 +1,3 @@
-import dotenv from "dotenv";
 import mysql from "mysql2/promise";
 import {
   intro,
@@ -11,7 +10,11 @@ import {
 } from "@clack/prompts";
 
 export default async function main() {
-  dotenv.config({ quiet: true });
+  try {
+    process.loadEnvFile();
+  } catch (err) {
+    if (err.code !== "ENOENT") throw err;
+  }
 
   let connection;
 
